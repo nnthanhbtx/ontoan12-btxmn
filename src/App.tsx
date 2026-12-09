@@ -35,6 +35,17 @@ const LessonCatalogModal = lazy(() =>
 const PWAInstallModal = lazy(() =>
   import('./components/PWAInstallModal').then((m) => ({ default: m.PWAInstallModal }))
 );
+const StatisticsModal = lazy(() =>
+  import('./components/StatisticsModal').then((m) => ({ default: m.StatisticsModal }))
+);
+import {
+  pushSubmissionToHub,
+  fetchSubmissionsFromHub,
+  flushPendingSubmissions,
+  deleteSubmissionFromHub,
+  mergeLeaderboardEntries,
+  getConfiguredSyncHubUrl,
+} from './utils/submissionSync';
 import {
   playSubmitFanfare,
   playCorrectSound,
@@ -113,6 +124,11 @@ export default function App() {
 
   const [selectedExamId, setSelectedExamId] = useState<string>(() => {
     try {
+      const params = new URLSearchParams(window.location.search);
+      const urlExam = params.get('exam') || params.get('de');
+      if (urlExam && DEFAULT_ALL_EXAMS.some((e) => e.id === urlExam)) {
+        return urlExam;
+      }
       const savedProgress = localStorage.getItem(ACTIVE_PROGRESS_STORAGE_KEY);
       if (savedProgress) {
         const parsed = JSON.parse(savedProgress);
@@ -190,6 +206,9 @@ export default function App() {
 
   const [isImportWordOpen, setIsImportWordOpen] = useState(false);
   const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false);
+  const [isStatisticsOpen, setIsStatisticsOpen] = useState(false);
+  const [isSyncingStats, setIsSyncingStats] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [isLessonCatalogOpen, setIsLessonCatalogOpen] = useState(false);
   const [lessonCatalogTab, setLessonCatalogTab] = useState<'theory' | 'exams'>('exams');
   const [lessonCatalogGrade, setLessonCatalogGrade] = useState<11 | 12>(12);
@@ -254,6 +273,72 @@ export default function App() {
       // ignore
     }
   }, [leaderboardEntries]);
+
+  // Đồng bộ kết quả bài làm của học sinh từ link vercel.app và các thiết bị theo thời gian thực
+  const refreshRemoteSubmissions = React.useCallback(async () => {
+    setIsSyncingStats(true);
+    try {
+      await flushPendingSubmissions();
+      const remoteList = await fetchSubmissionsFromHub();
+      if (remoteList.length > 0) {
+        setLeaderboardEntries((prev) => mergeLeaderboardEntries(prev, remoteList));
+      }
+      setLastSyncedAt(
+        new Date().toLocaleTimeString('vi-VN', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        })
+      );
+    } catch {
+      // ignore
+    } finally {
+      setIsSyncingStats(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    getConfiguredSyncHubUrl();
+    refreshRemoteSubmissions();
+
+    const interval = window.setInterval(() => {
+      if (navigator.onLine) {
+        refreshRemoteSubmissions();
+      }
+    }, 8000);
+
+    let es: EventSource | null = null;
+    try {
+      es = new EventSource('/api/submissions/stream');
+      es.onmessage = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.data);
+          if (
+            parsed?.type === 'new_submissions' ||
+            parsed?.type === 'deleted_submission' ||
+            parsed?.type === 'cleared_submissions'
+          ) {
+            refreshRemoteSubmissions();
+          }
+        } catch {
+          // ignore
+        }
+      };
+    } catch {
+      // ignore if SSE not available on static host
+    }
+
+    const handleOnline = () => {
+      refreshRemoteSubmissions();
+    };
+    window.addEventListener('online', handleOnline);
+
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('online', handleOnline);
+      if (es) es.close();
+    };
+  }, [refreshRemoteSubmissions]);
 
   useEffect(() => {
     try {
@@ -671,6 +756,9 @@ export default function App() {
       ...prev.map((item) => ({ ...item, isCurrentUser: false })),
     ]);
 
+    // Tự động gửi kết quả bài làm của học sinh về máy chủ Thống Kê của giáo viên
+    pushSubmissionToHub(newEntry);
+
     if (result.totalScore >= 5.0) {
       playCorrectSound();
     } else {
@@ -703,10 +791,12 @@ export default function App() {
       created,
       ...prev.map((item) => ({ ...item, isCurrentUser: false })),
     ]);
+    pushSubmissionToHub(created);
   };
 
   const handleDeleteLeaderboardEntry = (id: string) => {
     setLeaderboardEntries((prev) => prev.filter((item) => item.id !== id));
+    deleteSubmissionFromHub(id);
   };
 
   const handleResetLeaderboardDefault = () => {
@@ -778,6 +868,11 @@ export default function App() {
           onOpenImportWord={() => setIsImportWordOpen(true)}
           onOpenLeaderboard={() => setIsLeaderboardOpen(true)}
           leaderboardCount={leaderboardEntries.length}
+          onOpenStatistics={() => {
+            refreshRemoteSubmissions();
+            setIsStatisticsOpen(true);
+          }}
+          statisticsCount={leaderboardEntries.length}
           onOpenLessonCatalog={() => {
             setLessonCatalogGrade(12);
             setLessonCatalogTab('exams');
@@ -1654,6 +1749,23 @@ export default function App() {
         onDeleteEntry={handleDeleteLeaderboardEntry}
         onResetDefault={handleResetLeaderboardDefault}
       />
+
+      {/* Statistics Modal (Thống kê danh sách học sinh làm theo đề & mỗi học sinh làm những đề nào + Link vercel.app) */}
+      {isStatisticsOpen && (
+        <Suspense fallback={null}>
+          <StatisticsModal
+            isOpen={isStatisticsOpen}
+            onClose={() => setIsStatisticsOpen(false)}
+            entries={leaderboardEntries}
+            allExams={allExams}
+            selectedExamId={selectedExamId}
+            onRefreshSync={refreshRemoteSubmissions}
+            isSyncing={isSyncingStats}
+            lastSyncedAt={lastSyncedAt}
+            onDeleteEntry={handleDeleteLeaderboardEntry}
+          />
+        </Suspense>
+      )}
 
       {/* Lesson Catalog Modal (Mục Toán 12 & Toán 11: bên trong mỗi bài có Lý thuyết & 2 Đề ôn) */}
       {isLessonCatalogOpen && (

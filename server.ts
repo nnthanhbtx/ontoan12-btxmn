@@ -1,4 +1,5 @@
 import express from 'express';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
@@ -9,6 +10,66 @@ dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const SUBMISSIONS_FILE = path.join(__dirname, 'submissions-store.json');
+
+interface StoredSubmission {
+  id: string;
+  studentName: string;
+  className: string;
+  examId: string;
+  examTitle: string;
+  totalScore: number;
+  part1Score: number;
+  part2Score: number;
+  part3Score: number;
+  part4Score: number;
+  durationSeconds: number;
+  rank: 'Xuất sắc' | 'Giỏi' | 'Khá' | 'Trung bình' | 'Cần cố gắng';
+  submittedAt: string;
+  violationCount?: number;
+  violationLogs?: {
+    id: string;
+    timestamp: string;
+    type: 'tab_switch' | 'window_blur' | 'screen_partial_cover';
+    message: string;
+  }[];
+  sourceOrigin?: string;
+}
+
+function loadSubmissions(): StoredSubmission[] {
+  try {
+    if (fs.existsSync(SUBMISSIONS_FILE)) {
+      const raw = fs.readFileSync(SUBMISSIONS_FILE, 'utf-8');
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (err) {
+    console.error('Error loading submissions-store.json:', err);
+  }
+  return [];
+}
+
+function saveSubmissions(items: StoredSubmission[]): void {
+  try {
+    fs.writeFileSync(SUBMISSIONS_FILE, JSON.stringify(items, null, 2), 'utf-8');
+  } catch (err) {
+    console.error('Error saving submissions-store.json:', err);
+  }
+}
+
+let submissionsStore: StoredSubmission[] = loadSubmissions();
+const sseClients = new Set<express.Response>();
+
+function broadcastSubmissionsUpdate(type: string, payload: unknown) {
+  const data = `data: ${JSON.stringify({ type, payload, timestamp: Date.now() })}\n\n`;
+  for (const client of sseClients) {
+    try {
+      client.write(data);
+    } catch {
+      sseClients.delete(client);
+    }
+  }
+}
 
 const PDF_SYSTEM_INSTRUCTION = `Bạn là chuyên gia số hóa đề thi Toán THPT Việt Nam.
 Nhiệm vụ của bạn là đọc toàn bộ nội dung file PDF đề thi Toán được cung cấp và chuyển đổi chính xác 100% sang định dạng văn bản chuẩn dưới đây để hệ thống tạo đề tương tác:
@@ -47,7 +108,137 @@ async function startServer() {
   const app = express();
   const PORT = 3000;
 
+  // Enable CORS so student links on *.vercel.app or any external domain can send submissions back to this app
+  app.use((req, res, next) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
+
   app.use(express.json({ limit: '35mb' }));
+
+  // Real-time Server-Sent Events stream for instant teacher statistics updates
+  app.get('/api/submissions/stream', (req, res) => {
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders?.();
+
+    res.write(`data: ${JSON.stringify({ type: 'connected', count: submissionsStore.length })}\n\n`);
+    sseClients.add(res);
+
+    req.on('close', () => {
+      sseClients.delete(res);
+    });
+  });
+
+  // Get all student submissions
+  app.get('/api/submissions', (_req, res) => {
+    res.json({ submissions: submissionsStore });
+  });
+
+  // Receive a student submission (from current app or external vercel.app link)
+  app.post('/api/submissions', (req, res) => {
+    try {
+      const body = req.body;
+      const incomingList: any[] = Array.isArray(body?.submissions)
+        ? body.submissions
+        : body && typeof body === 'object'
+        ? [body]
+        : [];
+
+      if (incomingList.length === 0) {
+        res.status(400).json({ error: 'Dữ liệu bài nộp không hợp lệ.' });
+        return;
+      }
+
+      const existingIds = new Set(submissionsStore.map((s) => s.id));
+      const added: StoredSubmission[] = [];
+
+      for (const raw of incomingList) {
+        if (!raw || typeof raw !== 'object') continue;
+        const id = String(raw.id || `sub-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`).slice(0, 120);
+        if (existingIds.has(id)) continue;
+
+        const studentName = String(raw.studentName || 'Học sinh').trim().slice(0, 120) || 'Học sinh';
+        const className = String(raw.className || '12A1').trim().slice(0, 40) || '12A1';
+        const examId = String(raw.examId || 'de-so-01').trim().slice(0, 120);
+        const examTitle = String(raw.examTitle || 'Đề ôn tập').trim().slice(0, 240);
+        const totalScore = Math.max(0, Math.min(10, Number(raw.totalScore) || 0));
+        const part1Score = Math.max(0, Math.min(10, Number(raw.part1Score) || 0));
+        const part2Score = Math.max(0, Math.min(10, Number(raw.part2Score) || 0));
+        const part3Score = Math.max(0, Math.min(10, Number(raw.part3Score) || 0));
+        const part4Score = Math.max(0, Math.min(10, Number(raw.part4Score) || 0));
+        const durationSeconds = Math.max(1, Math.min(86400, Math.round(Number(raw.durationSeconds) || 60)));
+        const validRanks = ['Xuất sắc', 'Giỏi', 'Khá', 'Trung bình', 'Cần cố gắng'] as const;
+        const rank = validRanks.includes(raw.rank) ? raw.rank : totalScore >= 9 ? 'Xuất sắc' : totalScore >= 8 ? 'Giỏi' : totalScore >= 6.5 ? 'Khá' : totalScore >= 5 ? 'Trung bình' : 'Cần cố gắng';
+        const submittedAt = raw.submittedAt && !isNaN(Date.parse(raw.submittedAt))
+          ? new Date(raw.submittedAt).toISOString()
+          : new Date().toISOString();
+
+        const record: StoredSubmission = {
+          id,
+          studentName,
+          className,
+          examId,
+          examTitle,
+          totalScore,
+          part1Score,
+          part2Score,
+          part3Score,
+          part4Score,
+          durationSeconds,
+          rank,
+          submittedAt,
+          violationCount: Math.max(0, Number(raw.violationCount) || 0),
+          violationLogs: Array.isArray(raw.violationLogs) ? raw.violationLogs.slice(0, 50) : [],
+          sourceOrigin: String(raw.sourceOrigin || req.headers.origin || '').slice(0, 200),
+        };
+
+        submissionsStore.unshift(record);
+        existingIds.add(id);
+        added.push(record);
+      }
+
+      if (added.length > 0) {
+        if (submissionsStore.length > 5000) {
+          submissionsStore = submissionsStore.slice(0, 5000);
+        }
+        saveSubmissions(submissionsStore);
+        broadcastSubmissionsUpdate('new_submissions', added);
+      }
+
+      res.json({ ok: true, addedCount: added.length, totalCount: submissionsStore.length, submissions: submissionsStore });
+    } catch (err: any) {
+      console.error('Error in POST /api/submissions:', err);
+      res.status(500).json({ error: 'Không thể lưu kết quả bài làm.' });
+    }
+  });
+
+  // Delete a single submission
+  app.delete('/api/submissions/:id', (req, res) => {
+    const targetId = req.params.id;
+    const before = submissionsStore.length;
+    submissionsStore = submissionsStore.filter((s) => s.id !== targetId);
+    if (submissionsStore.length !== before) {
+      saveSubmissions(submissionsStore);
+      broadcastSubmissionsUpdate('deleted_submission', { id: targetId });
+    }
+    res.json({ ok: true, totalCount: submissionsStore.length });
+  });
+
+  // Clear all submissions
+  app.delete('/api/submissions', (_req, res) => {
+    submissionsStore = [];
+    saveSubmissions(submissionsStore);
+    broadcastSubmissionsUpdate('cleared_submissions', {});
+    res.json({ ok: true, totalCount: 0 });
+  });
 
   app.post('/api/parse-pdf', async (req, res) => {
     try {
@@ -134,3 +325,4 @@ async function startServer() {
 }
 
 startServer();
+
