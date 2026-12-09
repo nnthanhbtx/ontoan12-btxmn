@@ -45,6 +45,7 @@ import {
   deleteSubmissionFromHub,
   mergeLeaderboardEntries,
   getConfiguredSyncHubUrl,
+  subscribeToFirestoreSubmissions,
 } from './utils/submissionSync';
 import {
   playSubmitFanfare,
@@ -301,11 +302,25 @@ export default function App() {
     getConfiguredSyncHubUrl();
     refreshRemoteSubmissions();
 
+    // Lắng nghe thời gian thực trực tiếp từ Firebase Firestore (cập nhật ngay lập tức khi học sinh nộp bài trên vercel.app)
+    const unsubscribeFirestore = subscribeToFirestoreSubmissions((firestoreEntries) => {
+      if (firestoreEntries.length > 0) {
+        setLeaderboardEntries((prev) => mergeLeaderboardEntries(prev, firestoreEntries));
+      }
+      setLastSyncedAt(
+        new Date().toLocaleTimeString('vi-VN', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        })
+      );
+    });
+
     const interval = window.setInterval(() => {
       if (navigator.onLine) {
         refreshRemoteSubmissions();
       }
-    }, 8000);
+    }, 15000);
 
     let es: EventSource | null = null;
     try {
@@ -334,6 +349,7 @@ export default function App() {
     window.addEventListener('online', handleOnline);
 
     return () => {
+      unsubscribeFirestore();
       window.clearInterval(interval);
       window.removeEventListener('online', handleOnline);
       if (es) es.close();

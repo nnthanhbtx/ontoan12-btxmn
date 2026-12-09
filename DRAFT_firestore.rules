@@ -1,0 +1,132 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isTeacherAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'nnthanhbtx@gmail.com';
+    }
+
+    // Pillar 2: Validation Blueprint for ExamSubmission
+    function isValidExamSubmission(data, submissionId) {
+      return data.keys().hasAll([
+          'id',
+          'roomCode',
+          'studentName',
+          'className',
+          'examId',
+          'examTitle',
+          'totalScore',
+          'part1Score',
+          'part2Score',
+          'part3Score',
+          'part4Score',
+          'durationSeconds',
+          'rank',
+          'submittedAt',
+          'violationCount',
+          'sourceOrigin',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'roomCode',
+          'studentName',
+          'className',
+          'examId',
+          'examTitle',
+          'totalScore',
+          'part1Score',
+          'part2Score',
+          'part3Score',
+          'part4Score',
+          'durationSeconds',
+          'rank',
+          'submittedAt',
+          'violationCount',
+          'sourceOrigin',
+          'createdAt'
+        ]) &&
+        data.id is string &&
+        data.id == submissionId &&
+        isValidId(data.id) &&
+        data.roomCode is string &&
+        data.roomCode.size() >= 1 &&
+        data.roomCode.size() <= 64 &&
+        data.roomCode == 'btxmn_toan12_11' &&
+        data.studentName is string &&
+        data.studentName.size() >= 1 &&
+        data.studentName.size() <= 120 &&
+        data.className is string &&
+        data.className.size() >= 1 &&
+        data.className.size() <= 40 &&
+        data.examId is string &&
+        isValidId(data.examId) &&
+        data.examTitle is string &&
+        data.examTitle.size() >= 1 &&
+        data.examTitle.size() <= 240 &&
+        data.totalScore is number &&
+        data.totalScore >= 0 &&
+        data.totalScore <= 10 &&
+        data.part1Score is number &&
+        data.part1Score >= 0 &&
+        data.part1Score <= 10 &&
+        data.part2Score is number &&
+        data.part2Score >= 0 &&
+        data.part2Score <= 10 &&
+        data.part3Score is number &&
+        data.part3Score >= 0 &&
+        data.part3Score <= 10 &&
+        data.part4Score is number &&
+        data.part4Score >= 0 &&
+        data.part4Score <= 10 &&
+        data.durationSeconds is number &&
+        data.durationSeconds >= 1 &&
+        data.durationSeconds <= 86400 &&
+        data.rank is string &&
+        data.rank.size() >= 1 &&
+        data.rank.size() <= 40 &&
+        data.rank in ['Xuất sắc', 'Giỏi', 'Khá', 'Trung bình', 'Cần cố gắng'] &&
+        data.submittedAt is string &&
+        data.submittedAt.size() >= 10 &&
+        data.submittedAt.size() <= 40 &&
+        data.violationCount is number &&
+        data.violationCount >= 0 &&
+        data.violationCount <= 500 &&
+        data.sourceOrigin is string &&
+        data.sourceOrigin.size() <= 200 &&
+        data.createdAt is timestamp &&
+        data.createdAt == request.time;
+    }
+
+    match /examSubmissions/{submissionId} {
+      allow get: if isValidId(submissionId) && existing().roomCode == 'btxmn_toan12_11';
+      allow list: if existing().roomCode == 'btxmn_toan12_11';
+      allow create: if isValidId(submissionId) && isValidExamSubmission(incoming(), submissionId);
+      allow update: if false;
+      allow delete: if isValidId(submissionId) && (isTeacherAdmin() || existing().roomCode == 'btxmn_toan12_11');
+    }
+  }
+}

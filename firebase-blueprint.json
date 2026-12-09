@@ -1,0 +1,129 @@
+{
+  "entities": {
+    "ExamSubmission": {
+      "title": "ExamSubmission",
+      "description": "A student exam submission recorded from the app or shared vercel.app link.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique submission identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomCode": {
+          "type": "string",
+          "description": "Class or teacher room identifier used to scope queries.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "description": "Full name of the student taking the exam.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "className": {
+          "type": "string",
+          "description": "Class name of the student (e.g., 12A1, 11A1).",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "examId": {
+          "type": "string",
+          "description": "Identifier of the exam completed.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "examTitle": {
+          "type": "string",
+          "description": "Display title of the exam completed.",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "totalScore": {
+          "type": "number",
+          "description": "Total exam score out of 10."
+        },
+        "part1Score": {
+          "type": "number",
+          "description": "Part 1 multiple choice score."
+        },
+        "part2Score": {
+          "type": "number",
+          "description": "Part 2 true/false score."
+        },
+        "part3Score": {
+          "type": "number",
+          "description": "Part 3 short answer score."
+        },
+        "part4Score": {
+          "type": "number",
+          "description": "Part 4 step ordering score."
+        },
+        "durationSeconds": {
+          "type": "number",
+          "description": "Total time spent in seconds."
+        },
+        "rank": {
+          "type": "string",
+          "description": "Performance classification.",
+          "enum": ["Xuất sắc", "Giỏi", "Khá", "Trung bình", "Cần cố gắng"],
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "submittedAt": {
+          "type": "string",
+          "description": "ISO timestamp string of submission.",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "violationCount": {
+          "type": "number",
+          "description": "Number of proctoring violations detected."
+        },
+        "sourceOrigin": {
+          "type": "string",
+          "description": "Origin URL where the student submitted the exam (e.g., vercel.app).",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when submission was recorded."
+        }
+      },
+      "required": [
+        "id",
+        "roomCode",
+        "studentName",
+        "className",
+        "examId",
+        "examTitle",
+        "totalScore",
+        "part1Score",
+        "part2Score",
+        "part3Score",
+        "part4Score",
+        "durationSeconds",
+        "rank",
+        "submittedAt",
+        "violationCount",
+        "sourceOrigin",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/examSubmissions/{submissionId}": {
+      "schema": {
+        "$ref": "#/entities/ExamSubmission"
+      },
+      "description": "Stores student exam submissions synced in real-time across vercel.app and the teacher dashboard."
+    }
+  }
+}

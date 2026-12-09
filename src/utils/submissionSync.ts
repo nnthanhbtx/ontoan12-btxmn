@@ -1,6 +1,25 @@
+import {
+  collection,
+  doc,
+  setDoc,
+  getDocs,
+  deleteDoc,
+  onSnapshot,
+  query,
+  where,
+  limit,
+  serverTimestamp,
+} from 'firebase/firestore';
+import {
+  db,
+  ROOM_CODE,
+  SUBMISSIONS_COLLECTION,
+  OperationType,
+  handleFirestoreError,
+} from '../firebase';
 import { LeaderboardEntry } from '../types/exam';
 
-// Primary AI Studio Cloud Run backend endpoints (receive student results from *.vercel.app or any device)
+// Primary AI Studio Cloud Run backend endpoints (fallback / secondary sync alongside Firebase Firestore)
 export const DEFAULT_SYNC_HUB_URL =
   'https://ais-pre-qcdo3qywzuk3qmrieqiogx-696445825369.asia-southeast1.run.app';
 export const DEV_SYNC_HUB_URL =
@@ -8,6 +27,121 @@ export const DEV_SYNC_HUB_URL =
 
 const SYNC_HUB_STORAGE_KEY = 'math12_sync_hub_url_v1';
 const PENDING_QUEUE_STORAGE_KEY = 'math12_pending_submissions_v1';
+
+export function sanitizeId(rawId: string): string {
+  const cleaned = String(rawId || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
+    .slice(0, 128);
+  return cleaned || `sub_${Date.now()}`;
+}
+
+/**
+ * Sanitizes a LeaderboardEntry so it strictly satisfies the firebase-blueprint.json
+ * and firestore.rules schema constraints before writing to Firestore.
+ */
+function buildFirestoreSubmissionPayload(entry: LeaderboardEntry, docId: string) {
+  const validRanks = ['Xuất sắc', 'Giỏi', 'Khá', 'Trung bình', 'Cần cố gắng'] as const;
+  const totalScore = Math.max(0, Math.min(10, Number(entry.totalScore) || 0));
+  const rank = validRanks.includes(entry.rank as any)
+    ? entry.rank
+    : totalScore >= 9
+    ? 'Xuất sắc'
+    : totalScore >= 8
+    ? 'Giỏi'
+    : totalScore >= 6.5
+    ? 'Khá'
+    : totalScore >= 5
+    ? 'Trung bình'
+    : 'Cần cố gắng';
+
+  const submittedAt =
+    entry.submittedAt &&
+    entry.submittedAt.length >= 10 &&
+    entry.submittedAt.length <= 40
+      ? entry.submittedAt
+      : new Date().toISOString();
+
+  const sourceOrigin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin.slice(0, 200)
+      : '';
+
+  return {
+    id: docId,
+    roomCode: ROOM_CODE,
+    studentName: (String(entry.studentName || 'Học sinh').trim() || 'Học sinh').slice(0, 120),
+    className: (String(entry.className || '12A1').trim() || '12A1').slice(0, 40),
+    examId: sanitizeId(entry.examId || 'de-so-01'),
+    examTitle: (String(entry.examTitle || 'Đề ôn tập').trim() || 'Đề ôn tập').slice(0, 240),
+    totalScore,
+    part1Score: Math.max(0, Math.min(10, Number(entry.part1Score) || 0)),
+    part2Score: Math.max(0, Math.min(10, Number(entry.part2Score) || 0)),
+    part3Score: Math.max(0, Math.min(10, Number(entry.part3Score) || 0)),
+    part4Score: Math.max(0, Math.min(10, Number(entry.part4Score) || 0)),
+    durationSeconds: Math.max(1, Math.min(86400, Math.round(Number(entry.durationSeconds) || 60))),
+    rank,
+    submittedAt,
+    violationCount: Math.max(0, Math.min(500, Math.round(Number(entry.violationCount) || 0))),
+    sourceOrigin,
+    createdAt: serverTimestamp(),
+  };
+}
+
+function mapDocDataToLeaderboardEntry(data: any): LeaderboardEntry | null {
+  if (!data || !data.id) return null;
+  return {
+    id: String(data.id),
+    studentName: String(data.studentName || 'Học sinh'),
+    className: String(data.className || '12A1'),
+    examId: String(data.examId || 'de-so-01'),
+    examTitle: String(data.examTitle || 'Đề ôn tập'),
+    totalScore: Number(data.totalScore) || 0,
+    part1Score: Number(data.part1Score) || 0,
+    part2Score: Number(data.part2Score) || 0,
+    part3Score: Number(data.part3Score) || 0,
+    part4Score: Number(data.part4Score) || 0,
+    durationSeconds: Number(data.durationSeconds) || 60,
+    rank: data.rank || 'Khá',
+    submittedAt: String(data.submittedAt || new Date().toISOString()),
+    violationCount: Number(data.violationCount) || 0,
+  };
+}
+
+/**
+ * Subscribes to live Firestore updates on /examSubmissions so the teacher sees student submissions
+ * from *.vercel.app or any device in real-time (instant push without refreshing).
+ */
+export function subscribeToFirestoreSubmissions(
+  onUpdate: (entries: LeaderboardEntry[]) => void
+): () => void {
+  const q = query(
+    collection(db, SUBMISSIONS_COLLECTION),
+    where('roomCode', '==', ROOM_CODE),
+    limit(500)
+  );
+
+  const unsubscribe = onSnapshot(
+    q,
+    (snapshot) => {
+      const list: LeaderboardEntry[] = [];
+      snapshot.forEach((docSnap) => {
+        const mapped = mapDocDataToLeaderboardEntry(docSnap.data());
+        if (mapped) list.push(mapped);
+      });
+      onUpdate(list);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, SUBMISSIONS_COLLECTION);
+      } catch {
+        // Logged via handleFirestoreError
+      }
+    }
+  );
+
+  return unsubscribe;
+}
 
 export function getConfiguredSyncHubUrl(): string {
   try {
@@ -41,12 +175,6 @@ export function setConfiguredSyncHubUrl(url: string): void {
   }
 }
 
-/**
- * Returns candidate API base URLs to sync with:
- * 1. Current origin (works when running directly on AI Studio or full-stack server)
- * 2. Configured / URL-param sync hub URL (works when students open `ontoan12-btxmn.vercel.app`)
- * 3. Shared & Dev AI Studio App URLs
- */
 export function getSyncTargetBases(): string[] {
   const bases = new Set<string>();
   try {
@@ -99,18 +227,34 @@ export function getPendingSubmissions(): LeaderboardEntry[] {
 }
 
 /**
- * Sends a student submission to all reachable teacher hub endpoints.
- * If the student is offline, queues it in localStorage and flushes automatically when online.
+ * Writes a student submission directly to Firebase Firestore (works 24/7 from any static vercel.app link)
+ * AND pushes to any reachable HTTP hub endpoints.
  */
 export async function pushSubmissionToHub(entry: LeaderboardEntry): Promise<boolean> {
-  enqueuePendingSubmission(entry);
-  const payload = {
-    ...entry,
+  const cleanId = sanitizeId(entry.id);
+  const normalizedEntry: LeaderboardEntry = { ...entry, id: cleanId };
+  enqueuePendingSubmission(normalizedEntry);
+
+  let firestoreSuccess = false;
+  try {
+    const payload = buildFirestoreSubmissionPayload(normalizedEntry, cleanId);
+    await setDoc(doc(db, SUBMISSIONS_COLLECTION, cleanId), payload);
+    firestoreSuccess = true;
+  } catch (error) {
+    try {
+      handleFirestoreError(error, OperationType.CREATE, `${SUBMISSIONS_COLLECTION}/${cleanId}`);
+    } catch {
+      // Logged via handleFirestoreError
+    }
+  }
+
+  const httpPayload = {
+    ...normalizedEntry,
     sourceOrigin: typeof window !== 'undefined' ? window.location.origin : '',
   };
 
   const bases = getSyncTargetBases();
-  let anySuccess = false;
+  let httpSuccess = false;
 
   await Promise.all(
     bases.map(async (base) => {
@@ -118,46 +262,10 @@ export async function pushSubmissionToHub(entry: LeaderboardEntry): Promise<bool
         const res = await fetch(`${base}/api/submissions`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        if (res.ok) {
-          const contentType = res.headers.get('content-type') || '';
-          if (contentType.includes('application/json')) {
-            anySuccess = true;
-          }
-        }
-      } catch {
-        // target unreachable, ignore
-      }
-    })
-  );
-
-  if (anySuccess) {
-    clearPendingSubmission(entry.id);
-  }
-  return anySuccess;
-}
-
-/**
- * Flushes any queued offline submissions to the hub.
- */
-export async function flushPendingSubmissions(): Promise<void> {
-  const pending = getPendingSubmissions();
-  if (pending.length === 0) return;
-
-  const bases = getSyncTargetBases();
-  let anySuccess = false;
-
-  await Promise.all(
-    bases.map(async (base) => {
-      try {
-        const res = await fetch(`${base}/api/submissions`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ submissions: pending }),
+          body: JSON.stringify(httpPayload),
         });
         if (res.ok && (res.headers.get('content-type') || '').includes('application/json')) {
-          anySuccess = true;
+          httpSuccess = true;
         }
       } catch {
         // ignore
@@ -165,22 +273,55 @@ export async function flushPendingSubmissions(): Promise<void> {
     })
   );
 
-  if (anySuccess) {
-    try {
-      localStorage.removeItem(PENDING_QUEUE_STORAGE_KEY);
-    } catch {
-      // ignore
-    }
+  if (firestoreSuccess || httpSuccess) {
+    clearPendingSubmission(cleanId);
+    clearPendingSubmission(entry.id);
+  }
+  return firestoreSuccess || httpSuccess;
+}
+
+/**
+ * Flushes any queued offline submissions to Firebase Firestore and HTTP hub.
+ */
+export async function flushPendingSubmissions(): Promise<void> {
+  const pending = getPendingSubmissions();
+  if (pending.length === 0) return;
+
+  for (const item of pending) {
+    await pushSubmissionToHub(item);
   }
 }
 
 /**
- * Fetches all submissions from reachable hub endpoints and merges them with local entries.
+ * Fetches all submissions from Firebase Firestore AND reachable HTTP hub endpoints.
  */
 export async function fetchSubmissionsFromHub(): Promise<LeaderboardEntry[]> {
-  const bases = getSyncTargetBases();
   const mergedMap = new Map<string, LeaderboardEntry>();
 
+  // 1. Fetch from Firebase Firestore
+  try {
+    const q = query(
+      collection(db, SUBMISSIONS_COLLECTION),
+      where('roomCode', '==', ROOM_CODE),
+      limit(500)
+    );
+    const snap = await getDocs(q);
+    snap.forEach((docSnap) => {
+      const mapped = mapDocDataToLeaderboardEntry(docSnap.data());
+      if (mapped && !mergedMap.has(mapped.id)) {
+        mergedMap.set(mapped.id, mapped);
+      }
+    });
+  } catch (error) {
+    try {
+      handleFirestoreError(error, OperationType.LIST, SUBMISSIONS_COLLECTION);
+    } catch {
+      // Logged via handleFirestoreError
+    }
+  }
+
+  // 2. Fetch from HTTP hub endpoints
+  const bases = getSyncTargetBases();
   await Promise.all(
     bases.map(async (base) => {
       try {
@@ -209,9 +350,20 @@ export async function fetchSubmissionsFromHub(): Promise<LeaderboardEntry[]> {
 }
 
 /**
- * Deletes a submission from reachable hub endpoints.
+ * Deletes a submission from Firebase Firestore and HTTP hub endpoints.
  */
 export async function deleteSubmissionFromHub(id: string): Promise<void> {
+  const cleanId = sanitizeId(id);
+  try {
+    await deleteDoc(doc(db, SUBMISSIONS_COLLECTION, cleanId));
+  } catch (error) {
+    try {
+      handleFirestoreError(error, OperationType.DELETE, `${SUBMISSIONS_COLLECTION}/${cleanId}`);
+    } catch {
+      // Logged via handleFirestoreError
+    }
+  }
+
   const bases = getSyncTargetBases();
   await Promise.all(
     bases.map(async (base) => {
@@ -256,8 +408,9 @@ export function mergeLeaderboardEntries(
 }
 
 /**
- * Builds a shareable URL for students (e.g. on vercel.app) that pre-selects the exam
- * and embeds the sync hub parameter so submissions automatically return to the teacher's app.
+ * Builds a shareable URL for students (e.g. on vercel.app) that pre-selects the exam.
+ * Since Firebase Firestore config is bundled inside the app, any vercel.app deployment
+ * automatically writes directly to the same Firestore database.
  */
 export function buildStudentShareLink(
   baseDomainUrl: string,
@@ -272,7 +425,7 @@ export function buildStudentShareLink(
       url.searchParams.set('exam', examId);
     }
     const targetHub = (hubUrl || getConfiguredSyncHubUrl()).trim().replace(/\/+$/, '');
-    if (targetHub && targetHub !== url.origin) {
+    if (targetHub && targetHub !== url.origin && !url.hostname.includes('vercel.app')) {
       url.searchParams.set('hub', targetHub);
     }
     return url.toString();
