@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   XCircle,
   Bookmark,
+  Lock,
 } from 'lucide-react';
 import { playAnswerFeedbackSound, playClickSound } from '../utils/audio';
 
@@ -66,8 +67,6 @@ const Part2QuestionCard: React.FC<Part2QuestionCardProps> = React.memo(
     promptTextSizeClass,
     statementTextSizeClass,
   }) => {
-    const showSolution = isSubmitted || examMode === 'practice';
-
     let correctCount = 0;
     let answeredCount = 0;
     q.statements.forEach((st) => {
@@ -79,11 +78,14 @@ const Part2QuestionCard: React.FC<Part2QuestionCardProps> = React.memo(
       }
     });
 
+    const allStatementsAnswered = answeredCount === q.statements.length;
+    const showSolution = isSubmitted || (examMode === 'practice' && allStatementsAnswered);
+
     const handleSelect = (
       st: { label: 'a' | 'b' | 'c' | 'd'; isCorrect: boolean },
       val: boolean
     ) => {
-      if (isSubmitted) return;
+      if (isSubmitted || currentAns[st.label] !== null) return;
       playAnswerFeedbackSound(val === st.isCorrect);
       onSelectStatement(q.id, st.label, val);
     };
@@ -107,17 +109,18 @@ const Part2QuestionCard: React.FC<Part2QuestionCardProps> = React.memo(
               {answeredCount > 0 && (
                 <div
                   className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${
-                    showSolution
+                    showSolution || (examMode === 'practice' && answeredCount > 0)
                       ? correctCount === 4
                         ? 'border-emerald-400/80 bg-emerald-500/20 text-emerald-300'
                         : 'border-amber-400/80 bg-amber-500/20 text-amber-300'
                       : 'border-cyan-400/80 bg-cyan-500/20 text-cyan-300'
                   }`}
                 >
+                  <Lock className="w-3 h-3" />
                   <span>
-                    {showSolution
-                      ? `Đúng ${correctCount}/4 ý`
-                      : `Đã làm ${answeredCount}/4 ý`}
+                    {showSolution || examMode === 'practice'
+                      ? `Đã chốt ${answeredCount}/4 ý • Đúng ${correctCount}/4`
+                      : `Đã chốt ${answeredCount}/4 ý`}
                   </span>
                 </div>
               )}
@@ -164,10 +167,12 @@ const Part2QuestionCard: React.FC<Part2QuestionCardProps> = React.memo(
             {q.statements.map((st) => {
               const userChoice = currentAns[st.label];
               const hasAnswered = userChoice !== null;
+              const isStatementLocked = isSubmitted || hasAnswered;
+              const showStatementSolution = isSubmitted || (examMode === 'practice' && hasAnswered);
               const isStatementCorrect = hasAnswered && userChoice === st.isCorrect;
 
               let borderState = 'border-sky-800/60 bg-[#0b1739]';
-              if (showSolution && hasAnswered) {
+              if (showStatementSolution && hasAnswered) {
                 borderState = isStatementCorrect
                   ? 'border-emerald-500/80 bg-emerald-950/40 ring-1 ring-emerald-500/40'
                   : 'border-rose-500/80 bg-rose-950/40 ring-1 ring-rose-500/40';
@@ -205,18 +210,20 @@ const Part2QuestionCard: React.FC<Part2QuestionCardProps> = React.memo(
                   <div className="grid grid-cols-2 sm:flex items-center gap-2.5 sm:gap-3 shrink-0 w-full md:w-auto">
                     <button
                       type="button"
-                      disabled={isSubmitted}
+                      disabled={isStatementLocked}
                       onClick={() => handleSelect(st, true)}
                       className={`min-h-[48px] flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl font-black text-base transition-colors duration-75 select-none ${
                         userChoice === true
-                          ? showSolution
+                          ? showStatementSolution
                             ? st.isCorrect
                               ? 'bg-emerald-500 text-white ring-2 ring-emerald-300 shadow-lg'
                               : 'bg-rose-500 text-white ring-2 ring-rose-300 shadow-lg'
                             : 'bg-emerald-500 text-white shadow-lg ring-2 ring-emerald-300'
+                          : isStatementLocked
+                          ? 'bg-sky-950/40 text-sky-400/50 border border-sky-900/50 opacity-50'
                           : 'bg-sky-950/90 text-sky-200 border border-sky-800 active:bg-emerald-950/80'
                       } ${
-                        !isSubmitted ? 'cursor-pointer active:scale-95' : 'cursor-default'
+                        !isStatementLocked ? 'cursor-pointer active:scale-95' : 'cursor-default'
                       }`}
                     >
                       <Check className="w-4 h-4 stroke-[3]" />
@@ -225,31 +232,38 @@ const Part2QuestionCard: React.FC<Part2QuestionCardProps> = React.memo(
 
                     <button
                       type="button"
-                      disabled={isSubmitted}
+                      disabled={isStatementLocked}
                       onClick={() => handleSelect(st, false)}
                       className={`min-h-[48px] flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl font-black text-base transition-colors duration-75 select-none ${
                         userChoice === false
-                          ? showSolution
+                          ? showStatementSolution
                             ? !st.isCorrect
                               ? 'bg-emerald-500 text-white ring-2 ring-emerald-300 shadow-lg'
                               : 'bg-rose-500 text-white ring-2 ring-rose-300 shadow-lg'
                             : 'bg-rose-500 text-white shadow-lg ring-2 ring-rose-300'
+                          : isStatementLocked
+                          ? 'bg-sky-950/40 text-sky-400/50 border border-sky-900/50 opacity-50'
                           : 'bg-sky-950/90 text-sky-200 border border-sky-800 active:bg-rose-950/80'
                       } ${
-                        !isSubmitted ? 'cursor-pointer active:scale-95' : 'cursor-default'
+                        !isStatementLocked ? 'cursor-pointer active:scale-95' : 'cursor-default'
                       }`}
                     >
                       <X className="w-4 h-4 stroke-[3]" />
                       <span>Sai</span>
                     </button>
 
-                    {showSolution && hasAnswered && (
+                    {showStatementSolution && hasAnswered && (
                       <div className="col-span-2 sm:col-span-1 flex justify-end sm:ml-1">
                         {isStatementCorrect ? (
                           <CheckCircle2 className="w-6 h-6 text-emerald-400" />
                         ) : (
                           <XCircle className="w-6 h-6 text-rose-400" />
                         )}
+                      </div>
+                    )}
+                    {!showStatementSolution && hasAnswered && (
+                      <div className="col-span-2 sm:col-span-1 flex justify-end sm:ml-1" title="Đã chốt lựa chọn">
+                        <Lock className="w-5 h-5 text-amber-400" />
                       </div>
                     )}
                   </div>

@@ -11,6 +11,7 @@ import {
   Layers,
   Bookmark,
   ArrowLeftRight,
+  Lock,
 } from 'lucide-react';
 import {
   playAnswerFeedbackSound,
@@ -87,29 +88,29 @@ const Part4QuestionCard: React.FC<Part4QuestionCardProps> = React.memo(
       }
     });
     const isFullyCorrect = correctPositions === q.steps.length;
-    const showSolution = isSubmitted || examMode === 'practice' || hasChecked;
+    const isLocked = isSubmitted || hasChecked;
+    const showSolution = isSubmitted || (examMode === 'practice' && hasChecked);
 
     const swapPositions = (idxA: number, idxB: number) => {
-      if (isSubmitted || idxA === idxB) return;
+      if (isLocked || idxA === idxB) return;
       playClickSound();
       const newOrder = [...orderedIds];
       const temp = newOrder[idxA];
       newOrder[idxA] = newOrder[idxB];
       newOrder[idxB] = temp;
-      if (hasChecked) setHasChecked(false);
       setSelectedStepIdx(null);
       onOrderChange(q.id, newOrder);
     };
 
     const moveStep = (index: number, direction: 'up' | 'down') => {
-      if (isSubmitted) return;
+      if (isLocked) return;
       const targetIndex = direction === 'up' ? index - 1 : index + 1;
       if (targetIndex < 0 || targetIndex >= orderedIds.length) return;
       swapPositions(index, targetIndex);
     };
 
     const handleStepTap = (index: number) => {
-      if (isSubmitted) return;
+      if (isLocked) return;
       playClickSound();
       if (selectedStepIdx === null) {
         setSelectedStepIdx(index);
@@ -121,15 +122,15 @@ const Part4QuestionCard: React.FC<Part4QuestionCardProps> = React.memo(
     };
 
     const handleShuffle = () => {
-      if (isSubmitted) return;
+      if (isLocked) return;
       playClickSound();
       setSelectedStepIdx(null);
-      if (hasChecked) setHasChecked(false);
       const shuffled = [...q.steps.map((s) => s.id)].sort(() => Math.random() - 0.5);
       onOrderChange(q.id, shuffled);
     };
 
     const handleCheckOrder = () => {
+      if (isLocked) return;
       setHasChecked(true);
       setSelectedStepIdx(null);
       playAnswerFeedbackSound(isFullyCorrect);
@@ -151,17 +152,23 @@ const Part4QuestionCard: React.FC<Part4QuestionCardProps> = React.memo(
                 <span>PHẦN IV: Tự luận sắp xếp bước</span>
               </div>
 
-              {showSolution && (
+              {showSolution ? (
                 <span
-                  className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
+                  className={`text-xs font-bold px-2.5 py-1 rounded-full border flex items-center gap-1 ${
                     isFullyCorrect
                       ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400'
                       : 'bg-amber-500/20 text-amber-300 border-amber-400'
                   }`}
                 >
-                  Đúng {correctPositions}/{q.steps.length} vị trí
+                  <Lock className="w-3 h-3" />
+                  <span>Đã chốt • Đúng {correctPositions}/{q.steps.length} vị trí</span>
                 </span>
-              )}
+              ) : hasChecked ? (
+                <span className="text-xs font-bold px-2.5 py-1 rounded-full border bg-amber-500/20 text-amber-300 border-amber-400 flex items-center gap-1">
+                  <Lock className="w-3 h-3" />
+                  <span>Đã chốt thứ tự các bước</span>
+                </span>
+              ) : null}
             </div>
 
             <button
@@ -217,14 +224,16 @@ const Part4QuestionCard: React.FC<Part4QuestionCardProps> = React.memo(
             <div className="text-xs sm:text-sm font-bold text-sky-300 flex items-center gap-1.5">
               <Layers className="w-4 h-4 text-cyan-400 shrink-0" />
               <span>
-                {selectedStepIdx !== null
+                {isLocked
+                  ? 'Thứ tự các bước giải đã được chốt.'
+                  : selectedStepIdx !== null
                   ? `Đang chọn vị trí #${selectedStepIdx + 1} — Chạm bước muốn đổi chỗ!`
-                  : 'Chạm 2 bước bất kỳ để đổi chỗ nhanh hoặc nhấn ↑ / ↓:'}
+                  : 'Chạm 2 bước bất kỳ để đổi chỗ nhanh hoặc nhấn ↑ / ↓ rồi bấm Chốt thứ tự:'}
               </span>
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
-              {!isSubmitted && (
+              {!isLocked && (
                 <button
                   type="button"
                   onClick={handleShuffle}
@@ -240,10 +249,24 @@ const Part4QuestionCard: React.FC<Part4QuestionCardProps> = React.memo(
                 <button
                   type="button"
                   onClick={handleCheckOrder}
-                  className="min-h-[40px] flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-cyan-600 active:bg-cyan-500 text-white font-extrabold text-xs sm:text-sm shadow-md select-none"
+                  disabled={isLocked}
+                  className={`min-h-[40px] flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl font-extrabold text-xs sm:text-sm shadow-md select-none disabled:opacity-70 disabled:cursor-not-allowed ${
+                    hasChecked
+                      ? 'bg-amber-500/20 border border-amber-400 text-amber-300'
+                      : 'bg-cyan-600 active:bg-cyan-500 text-white'
+                  }`}
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Kiểm tra thứ tự</span>
+                  {hasChecked ? (
+                    <>
+                      <Lock className="w-3.5 h-3.5 text-amber-300" />
+                      <span>Đã chốt thứ tự</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Chốt thứ tự</span>
+                    </>
+                  )}
                 </button>
               )}
 
@@ -271,7 +294,7 @@ const Part4QuestionCard: React.FC<Part4QuestionCardProps> = React.memo(
                   key={step.id}
                   onClick={() => handleStepTap(index)}
                   className={`flex items-start gap-2.5 sm:gap-4 p-3 sm:p-4 rounded-2xl border transition-colors duration-75 select-none ${
-                    !isSubmitted ? 'cursor-pointer' : ''
+                    !isLocked ? 'cursor-pointer' : ''
                   } ${
                     isSelectedForSwap
                       ? 'bg-[#122b66] border-2 border-amber-400 ring-2 ring-amber-400/50 shadow-lg'
@@ -324,7 +347,7 @@ const Part4QuestionCard: React.FC<Part4QuestionCardProps> = React.memo(
                   </div>
 
                   {/* Reordering Buttons: 44x44px hitbox for mobile thumbs */}
-                  {!isSubmitted && (
+                  {!isLocked && (
                     <div
                       className="flex flex-col gap-1.5 shrink-0"
                       onClick={(e) => e.stopPropagation()}

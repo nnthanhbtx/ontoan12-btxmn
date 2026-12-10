@@ -1251,10 +1251,13 @@ export default function App() {
                   selectedAnswers={answers.part1}
                   onSelectAnswer={(qId, optKey) => {
                     if (!ensureExamStarted()) return;
-                    setAnswers((prev) => ({
-                      ...prev,
-                      part1: { ...prev.part1, [qId]: optKey },
-                    }));
+                    setAnswers((prev) => {
+                      if (prev.part1[qId]) return prev;
+                      return {
+                        ...prev,
+                        part1: { ...prev.part1, [qId]: optKey },
+                      };
+                    });
                   }}
                   isSubmitted={isSubmitted}
                   examMode={examMode}
@@ -1274,16 +1277,24 @@ export default function App() {
                   answers={answers.part2}
                   onSelectStatement={(qId, label, val) => {
                     if (!ensureExamStarted()) return;
-                    setAnswers((prev) => ({
-                      ...prev,
-                      part2: {
-                        ...prev.part2,
-                        [qId]: {
-                          ...prev.part2[qId],
-                          [label]: val,
+                    setAnswers((prev) => {
+                      if (
+                        prev.part2[qId]?.[label] !== null &&
+                        prev.part2[qId]?.[label] !== undefined
+                      ) {
+                        return prev;
+                      }
+                      return {
+                        ...prev,
+                        part2: {
+                          ...prev.part2,
+                          [qId]: {
+                            ...prev.part2[qId],
+                            [label]: val,
+                          },
                         },
-                      },
-                    }));
+                      };
+                    });
                   }}
                   isSubmitted={isSubmitted}
                   examMode={examMode}

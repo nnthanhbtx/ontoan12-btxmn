@@ -2,7 +2,7 @@ import React, { useCallback } from 'react';
 import { MultipleChoiceQuestion } from '../types/exam';
 import { MathRenderer } from './MathRenderer';
 import { TikzFigure } from './TikzFigure';
-import { CheckCircle2, XCircle, Bookmark } from 'lucide-react';
+import { CheckCircle2, XCircle, Bookmark, Lock } from 'lucide-react';
 import { playAnswerFeedbackSound, playClickSound } from '../utils/audio';
 
 interface Part1MultipleChoiceProps {
@@ -45,11 +45,12 @@ const Part1QuestionCard: React.FC<Part1QuestionCardProps> = React.memo(
     promptTextSizeClass,
     optionTextSizeClass,
   }) => {
-    const showSolution = isSubmitted || examMode === 'practice';
+    const isLocked = isSubmitted || Boolean(currentAnswer);
+    const showSolution = isSubmitted || (examMode === 'practice' && Boolean(currentAnswer));
     const isCorrect = currentAnswer === q.correctAnswer;
 
     const handleOptionClick = (optKey: 'A' | 'B' | 'C' | 'D') => {
-      if (isSubmitted) return;
+      if (isLocked) return;
       playAnswerFeedbackSound(optKey === q.correctAnswer);
       onSelectAnswer(q.id, optKey);
     };
@@ -90,10 +91,10 @@ const Part1QuestionCard: React.FC<Part1QuestionCardProps> = React.memo(
               {currentAnswer && (
                 <div
                   className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${
-                    isCorrect
-                      ? 'border-emerald-400/80 bg-emerald-500/20 text-emerald-300'
-                      : showSolution
-                      ? 'border-rose-400/80 bg-rose-500/20 text-rose-300'
+                    showSolution
+                      ? isCorrect
+                        ? 'border-emerald-400/80 bg-emerald-500/20 text-emerald-300'
+                        : 'border-rose-400/80 bg-rose-500/20 text-rose-300'
                       : 'border-cyan-400/80 bg-cyan-500/20 text-cyan-300'
                   }`}
                 >
@@ -101,16 +102,19 @@ const Part1QuestionCard: React.FC<Part1QuestionCardProps> = React.memo(
                     isCorrect ? (
                       <>
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Làm đúng</span>
+                        <span>Đã chốt ({currentAnswer}) • Làm đúng</span>
                       </>
                     ) : (
                       <>
                         <XCircle className="w-3.5 h-3.5" />
-                        <span>Chưa đúng</span>
+                        <span>Đã chốt ({currentAnswer}) • Chưa đúng</span>
                       </>
                     )
                   ) : (
-                    <span>Đã chọn ({currentAnswer})</span>
+                    <>
+                      <Lock className="w-3 h-3" />
+                      <span>Đã chốt đáp án ({currentAnswer})</span>
+                    </>
                   )}
                 </div>
               )}
@@ -159,10 +163,12 @@ const Part1QuestionCard: React.FC<Part1QuestionCardProps> = React.memo(
               const isSelected = currentAnswer === opt.key;
               const isOptionCorrect = opt.key === q.correctAnswer;
 
-              let containerStyle =
-                'border-sky-800/60 bg-[#0b1739] active:bg-[#142963] sm:hover:bg-[#112353] sm:hover:border-sky-400';
-              let badgeStyle =
-                'bg-[#f59e0b] text-[#0f172a] shadow-md border-amber-300';
+              let containerStyle = isLocked
+                ? 'border-sky-950 bg-[#071126]/60 opacity-65'
+                : 'border-sky-800/60 bg-[#0b1739] active:bg-[#142963] sm:hover:bg-[#112353] sm:hover:border-sky-400';
+              let badgeStyle = isLocked
+                ? 'bg-slate-700 text-slate-300 border-slate-600'
+                : 'bg-[#f59e0b] text-[#0f172a] shadow-md border-amber-300';
               let contentTextStyle =
                 'text-white font-bold font-times tracking-wide [&_.katex]:text-white [&_.katex]:text-[1.1em]';
 
@@ -199,9 +205,9 @@ const Part1QuestionCard: React.FC<Part1QuestionCardProps> = React.memo(
                   key={opt.key}
                   type="button"
                   onClick={() => handleOptionClick(opt.key)}
-                  disabled={isSubmitted}
+                  disabled={isLocked}
                   className={`flex items-center gap-3 sm:gap-4 min-h-[58px] p-3.5 sm:p-5 rounded-2xl border text-left transition-colors duration-75 select-none min-w-0 w-full ${containerStyle} ${
-                    !isSubmitted ? 'cursor-pointer active:scale-[0.98]' : 'cursor-default'
+                    !isLocked ? 'cursor-pointer active:scale-[0.98]' : 'cursor-default'
                   }`}
                 >
                   <span
@@ -221,6 +227,9 @@ const Part1QuestionCard: React.FC<Part1QuestionCardProps> = React.memo(
                   )}
                   {showSolution && isSelected && !isOptionCorrect && (
                     <XCircle className="w-6 h-6 text-rose-400 shrink-0 ml-1" />
+                  )}
+                  {!showSolution && isSelected && (
+                    <Lock className="w-5 h-5 text-amber-400 shrink-0 ml-1" />
                   )}
                 </button>
               );

@@ -8,6 +8,7 @@ import {
   Sparkles,
   Bookmark,
   Delete,
+  Lock,
 } from 'lucide-react';
 import {
   playAnswerFeedbackSound,
@@ -77,19 +78,20 @@ const Part3QuestionCard: React.FC<Part3QuestionCardProps> = React.memo(
       setHasChecked(false);
     }, [sessionKey]);
 
+    const isLocked = isSubmitted || hasChecked;
     const isCorrect = checkIsCorrectAnswer(q, userVal);
-    const showSolution = isSubmitted || examMode === 'practice' || hasChecked;
+    const showSolution = isSubmitted || (examMode === 'practice' && hasChecked);
 
     const handleCheckAnswer = () => {
-      if (!userVal.trim()) return;
+      if (isLocked || !userVal.trim()) return;
       const correct = checkIsCorrectAnswer(q, userVal);
       setHasChecked(true);
       playAnswerFeedbackSound(correct);
     };
 
     const updateValue = (nextVal: string) => {
+      if (isLocked) return;
       playClickSound();
-      if (hasChecked) setHasChecked(false);
       onAnswerChange(q.id, nextVal);
     };
 
@@ -116,6 +118,8 @@ const Part3QuestionCard: React.FC<Part3QuestionCardProps> = React.memo(
                       ? isCorrect
                         ? 'border-emerald-400/80 bg-emerald-500/20 text-emerald-300'
                         : 'border-rose-400/80 bg-rose-500/20 text-rose-300'
+                      : hasChecked
+                      ? 'border-amber-400/80 bg-amber-500/20 text-amber-300'
                       : 'border-cyan-400/80 bg-cyan-500/20 text-cyan-300'
                   }`}
                 >
@@ -123,16 +127,21 @@ const Part3QuestionCard: React.FC<Part3QuestionCardProps> = React.memo(
                     isCorrect ? (
                       <>
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Đáp số đúng</span>
+                        <span>Đã chốt ({userVal}) • Đáp số đúng</span>
                       </>
                     ) : (
                       <>
                         <XCircle className="w-3.5 h-3.5" />
-                        <span>Chưa chính xác</span>
+                        <span>Đã chốt ({userVal}) • Chưa chính xác</span>
                       </>
                     )
+                  ) : hasChecked ? (
+                    <>
+                      <Lock className="w-3 h-3" />
+                      <span>Đã chốt đáp số: {userVal}</span>
+                    </>
                   ) : (
-                    <span>Đã nhập: {userVal}</span>
+                    <span>Đang nhập: {userVal}</span>
                   )}
                 </div>
               )}
@@ -178,7 +187,7 @@ const Part3QuestionCard: React.FC<Part3QuestionCardProps> = React.memo(
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 flex-wrap">
             <div className="flex items-center gap-1.5 sm:gap-2 flex-1 sm:max-w-lg">
               {/* Phím trợ năng nhanh cho bàn phím số iPhone 10-18: Đổi dấu ± và Dấu chấm thập phân . */}
-              {!isSubmitted && (
+              {!isLocked && (
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
@@ -214,7 +223,7 @@ const Part3QuestionCard: React.FC<Part3QuestionCardProps> = React.memo(
                   type="text"
                   inputMode="decimal"
                   enterKeyHint="done"
-                  disabled={isSubmitted}
+                  disabled={isLocked}
                   value={userVal}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
@@ -231,10 +240,12 @@ const Part3QuestionCard: React.FC<Part3QuestionCardProps> = React.memo(
                       ? isCorrect
                         ? 'bg-emerald-950/70 border-2 border-emerald-400 text-emerald-200'
                         : 'bg-rose-950/70 border-2 border-rose-400 text-rose-200'
+                      : hasChecked
+                      ? 'bg-[#0f2358] border-2 border-amber-400 text-amber-200'
                       : 'bg-[#0b1739] border-sky-700/60 text-white placeholder-sky-400/50 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/30'
                   }`}
                 />
-                {!isSubmitted && userVal && (
+                {!isLocked && userVal && (
                   <button
                     type="button"
                     onClick={() => updateValue('')}
@@ -251,12 +262,25 @@ const Part3QuestionCard: React.FC<Part3QuestionCardProps> = React.memo(
               <button
                 type="button"
                 onClick={handleCheckAnswer}
-                disabled={!userVal.trim()}
-                className="min-h-[50px] flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-cyan-600 active:bg-cyan-500 text-white font-extrabold text-sm sm:text-base transition-colors duration-75 shadow-lg shadow-cyan-950/60 select-none disabled:opacity-40 disabled:cursor-not-allowed"
-                title="Kiểm tra đáp số"
+                disabled={isLocked || !userVal.trim()}
+                className={`min-h-[50px] flex items-center justify-center gap-2 px-5 py-3 rounded-2xl font-extrabold text-sm sm:text-base transition-colors duration-75 shadow-lg select-none disabled:opacity-60 disabled:cursor-not-allowed ${
+                  hasChecked
+                    ? 'bg-amber-500/20 border border-amber-400 text-amber-300'
+                    : 'bg-cyan-600 active:bg-cyan-500 text-white shadow-cyan-950/60'
+                }`}
+                title="Chốt đáp số câu trả lời ngắn"
               >
-                <Sparkles className="w-4 h-4 text-cyan-200" />
-                <span>Kiểm tra đáp số</span>
+                {hasChecked ? (
+                  <>
+                    <Lock className="w-4 h-4 text-amber-300" />
+                    <span>Đã chốt đáp số</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4 text-cyan-200" />
+                    <span>Chốt đáp số</span>
+                  </>
+                )}
               </button>
             )}
           </div>
