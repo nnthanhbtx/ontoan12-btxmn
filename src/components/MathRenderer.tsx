@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import katex from 'katex';
+import { ZoomIn, ZoomOut, RotateCcw, X } from 'lucide-react';
 import { TikzFigure } from './TikzFigure';
 
 interface MathRendererProps {
@@ -179,6 +180,9 @@ function preprocessRawMathContent(input: string): string {
  * Hiển thị bảng toán học (Bảng tần số ghép nhóm, Bảng giá trị, Bảng biến thiên trích từ Word/PDF)
  */
 const MathTableBlock: React.FC<{ rawTable: string }> = React.memo(({ rawTable }) => {
+  const [isZoomOpen, setIsZoomOpen] = useState(false);
+  const [zoomScale, setZoomScale] = useState(1.2);
+
   const rows = rawTable
     .trim()
     .split(/\r?\n/)
@@ -194,32 +198,225 @@ const MathTableBlock: React.FC<{ rawTable: string }> = React.memo(({ rawTable })
 
   if (rows.length === 0) return null;
 
+  const renderTable = (extraClass = '') => (
+    <table
+      className={`math-table-box mx-auto border-collapse bg-white text-slate-900 rounded-lg overflow-hidden shadow-md border-2 border-slate-700 text-sm sm:text-base ${extraClass}`}
+    >
+      <tbody>
+        {rows.map((cells, rIdx) => (
+          <tr
+            key={rIdx}
+            className={
+              rIdx === 0
+                ? 'bg-[#e8eff8] font-bold border-b-2 border-slate-700'
+                : 'bg-white border-b border-slate-300 last:border-b-0'
+            }
+          >
+            {cells.map((cell, cIdx) => (
+              <td
+                key={cIdx}
+                className={`px-3 sm:px-4 py-2.5 text-center align-middle text-slate-900 ${
+                  cIdx === 0
+                    ? 'font-bold bg-[#f1f5fa] border-r-2 border-slate-700 whitespace-nowrap'
+                    : 'font-semibold border-r border-slate-300 last:border-r-0'
+                }`}
+              >
+                <MathRenderer content={cell} className="text-slate-900" />
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+
   return (
-    <span className="block my-3 overflow-x-auto max-w-full">
-      <table className="mx-auto border-collapse bg-white text-slate-900 rounded-lg overflow-hidden shadow-md border-2 border-slate-800 text-sm sm:text-base">
-        <tbody>
-          {rows.map((cells, rIdx) => (
-            <tr
-              key={rIdx}
-              className={rIdx === 0 ? 'bg-slate-100 font-bold border-b-2 border-slate-800' : 'border-b border-slate-300'}
-            >
-              {cells.map((cell, cIdx) => (
-                <td
-                  key={cIdx}
-                  className={`px-3 sm:px-4 py-2 text-center align-middle ${
-                    cIdx === 0
-                      ? 'font-bold bg-slate-50 border-r-2 border-slate-800 whitespace-nowrap'
-                      : 'border-r border-slate-300 last:border-r-0'
-                  } [&_.katex]:text-slate-900`}
+    <>
+      <span className="block my-3 max-w-full">
+        <span className="flex justify-end mb-1">
+          <button
+            type="button"
+            onClick={() => {
+              setZoomScale(1.2);
+              setIsZoomOpen(true);
+            }}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-950/90 hover:bg-sky-900 border border-sky-800/80 text-cyan-300 text-[11px] font-bold transition-colors select-none font-sans"
+            title="Phóng to bảng số liệu để xem rõ hơn"
+          >
+            <ZoomIn className="w-3.5 h-3.5" />
+            <span>Phóng to bảng</span>
+          </button>
+        </span>
+        <span
+          onClick={() => {
+            setZoomScale(1.2);
+            setIsZoomOpen(true);
+          }}
+          className="block overflow-x-auto max-w-full cursor-zoom-in"
+          title="Chạm để phóng to bảng số liệu"
+        >
+          {renderTable()}
+        </span>
+      </span>
+
+      {isZoomOpen && (
+        <span
+          className="fixed inset-0 z-[70] bg-black/90 backdrop-blur-sm flex flex-col items-center justify-center p-3 sm:p-6 font-sans"
+          onClick={() => setIsZoomOpen(false)}
+        >
+          <span
+            className="w-full max-w-5xl max-h-[90vh] bg-[#071126] border border-sky-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span className="flex items-center justify-between gap-2 px-4 py-3 border-b border-sky-900 bg-[#0b1739] flex-wrap">
+              <span className="text-xs sm:text-sm font-extrabold text-cyan-300">
+                Xem phóng to bảng số liệu
+              </span>
+              <span className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setZoomScale((s) => Math.max(0.8, Number((s - 0.2).toFixed(2))))}
+                  className="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-sky-950 hover:bg-sky-900 border border-sky-800 text-sky-200 text-xs font-bold"
+                  title="Thu nhỏ"
                 >
-                  <MathRenderer content={cell} />
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </span>
+                  <ZoomOut className="w-4 h-4" />
+                </button>
+                <span className="min-w-[50px] text-center text-xs font-mono font-bold text-amber-300">
+                  {Math.round(zoomScale * 100)}%
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setZoomScale((s) => Math.min(2.2, Number((s + 0.2).toFixed(2))))}
+                  className="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-sky-950 hover:bg-sky-900 border border-sky-800 text-sky-200 text-xs font-bold"
+                  title="Phóng to thêm"
+                >
+                  <ZoomIn className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZoomScale(1)}
+                  className="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-sky-950 hover:bg-sky-900 border border-sky-800 text-sky-200 text-xs font-bold"
+                  title="Đặt lại 100%"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsZoomOpen(false)}
+                  className="min-h-[36px] px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 text-xs font-bold inline-flex items-center gap-1 ml-1"
+                >
+                  <X className="w-4 h-4" />
+                  <span>Đóng</span>
+                </button>
+              </span>
+            </span>
+
+            <span className="flex-1 overflow-auto p-4 sm:p-8 flex items-center justify-center bg-slate-950/70">
+              <span
+                style={{
+                  transform: `scale(${zoomScale})`,
+                  transformOrigin: 'center center',
+                  transition: 'transform 120ms ease-out',
+                }}
+                className="inline-block"
+              >
+                {renderTable('text-base sm:text-lg')}
+              </span>
+            </span>
+          </span>
+        </span>
+      )}
+    </>
+  );
+});
+
+const ZoomableInlineImage: React.FC<{ src: string }> = React.memo(({ src }) => {
+  const [isZoomOpen, setIsZoomOpen] = useState(false);
+  const [zoomScale, setZoomScale] = useState(1.25);
+
+  return (
+    <>
+      <span className="block my-3 p-2.5 sm:p-3.5 rounded-xl bg-white border border-sky-800/60 shadow-md max-w-lg mx-auto text-center">
+        <img
+          src={src}
+          alt="Hình vẽ đề toán"
+          onClick={() => {
+            setZoomScale(1.25);
+            setIsZoomOpen(true);
+          }}
+          className="max-w-full max-h-[320px] w-auto h-auto mx-auto object-contain rounded cursor-zoom-in"
+          title="Chạm để phóng to hình vẽ"
+          loading="lazy"
+        />
+      </span>
+      {isZoomOpen && (
+        <span
+          className="fixed inset-0 z-[70] bg-black/90 backdrop-blur-sm flex flex-col items-center justify-center p-3 sm:p-6 font-sans"
+          onClick={() => setIsZoomOpen(false)}
+        >
+          <span
+            className="w-full max-w-5xl max-h-[90vh] bg-[#071126] border border-sky-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span className="flex items-center justify-between gap-2 px-4 py-3 border-b border-sky-900 bg-[#0b1739] flex-wrap">
+              <span className="text-xs sm:text-sm font-extrabold text-cyan-300">
+                Xem phóng to hình vẽ
+              </span>
+              <span className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setZoomScale((s) => Math.max(0.75, Number((s - 0.25).toFixed(2))))}
+                  className="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-sky-950 hover:bg-sky-900 border border-sky-800 text-sky-200 text-xs font-bold"
+                >
+                  <ZoomOut className="w-4 h-4" />
+                </button>
+                <span className="min-w-[50px] text-center text-xs font-mono font-bold text-amber-300">
+                  {Math.round(zoomScale * 100)}%
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setZoomScale((s) => Math.min(2.5, Number((s + 0.25).toFixed(2))))}
+                  className="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-sky-950 hover:bg-sky-900 border border-sky-800 text-sky-200 text-xs font-bold"
+                >
+                  <ZoomIn className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZoomScale(1)}
+                  className="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-sky-950 hover:bg-sky-900 border border-sky-800 text-sky-200 text-xs font-bold"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsZoomOpen(false)}
+                  className="min-h-[36px] px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 text-xs font-bold inline-flex items-center gap-1 ml-1"
+                >
+                  <X className="w-4 h-4" />
+                  <span>Đóng</span>
+                </button>
+              </span>
+            </span>
+            <span className="flex-1 overflow-auto p-4 sm:p-6 flex items-center justify-center bg-slate-950/70">
+              <span
+                style={{
+                  transform: `scale(${zoomScale})`,
+                  transformOrigin: 'center center',
+                  transition: 'transform 120ms ease-out',
+                }}
+                className="bg-white p-3 rounded-xl shadow-2xl inline-block"
+              >
+                <img
+                  src={src}
+                  alt="Hình vẽ phóng to"
+                  className="max-w-full max-h-[65vh] w-auto h-auto object-contain"
+                />
+              </span>
+            </span>
+          </span>
+        </span>
+      )}
+    </>
   );
 });
 
@@ -383,19 +580,7 @@ export const MathRenderer: React.FC<MathRendererProps> = React.memo(({
         }
 
         if (part.type === 'image') {
-          return (
-            <span
-              key={index}
-              className="block my-3 p-2.5 sm:p-3.5 rounded-xl bg-white border border-sky-800/60 shadow-md max-w-lg mx-auto text-center"
-            >
-              <img
-                src={part.value}
-                alt="Hình vẽ đề toán"
-                className="max-w-full max-h-[320px] w-auto h-auto mx-auto object-contain rounded"
-                loading="lazy"
-              />
-            </span>
-          );
+          return <ZoomableInlineImage key={index} src={part.value} />;
         }
 
         if (part.type === 'table') {

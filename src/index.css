@@ -64,6 +64,16 @@
   color: inherit !important;
 }
 
+/* Đảm bảo chữ và công thức KaTeX bên trong bảng số liệu nền trắng luôn hiển thị màu đen đậm sắc nét */
+.math-table-box,
+.math-table-box th,
+.math-table-box td,
+.math-table-box span,
+.math-table-box strong,
+.math-table-box .katex {
+  color: #0f172a !important;
+}
+
 /* Hiển thị công thức inline đầy đủ chiều cao cho \limits (max, min, lim) và phân số mà không hiện thanh cuộn dọc */
 .inline-math {
   max-width: 100%;

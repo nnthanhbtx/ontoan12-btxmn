@@ -371,7 +371,7 @@ export default function App() {
   const [timerElapsedSeconds, setTimerElapsedSeconds] = useState<number>(0);
   const [submittedDurationSeconds, setSubmittedDurationSeconds] = useState<number>(0);
 
-  // Hệ thống giám sát & Báo vi phạm khi đang làm bài (mở tab khác, khoá màn hình, cửa sổ nổi AI che góc màn hình)
+  // Hệ thống giám sát & Báo vi phạm khi đang làm bài (chỉ tính chuyển tab hoặc dùng AI chụp màn hình giải bài; không tính phóng to/thu nhỏ)
   const [violationLogs, setViolationLogs] = useState<ExamViolationLog[]>(() => {
     try {
       const savedProgress = localStorage.getItem(ACTIVE_PROGRESS_STORAGE_KEY);
@@ -393,7 +393,7 @@ export default function App() {
   const [activeViolationAlert, setActiveViolationAlert] = useState<ExamViolationLog | null>(null);
   const [isViolationLogModalOpen, setIsViolationLogModalOpen] = useState<boolean>(false);
   const lastViolationTimeRef = useRef<number>(0);
-  const baselineViewportRef = useRef<{ width: number; height: number } | null>(null);
+  const lastZoomActivityRef = useRef<number>(0);
 
   // Initialize student answers
   const initializeAnswers = (exam: ExamSet): StudentAnswers => {
@@ -478,18 +478,24 @@ export default function App() {
     violationLogs,
   ]);
 
-  // Giám sát quy chế thi: Phát hiện mở tab khác, khoá màn hình, chia đôi màn hình hoặc mở cửa sổ nổi AI che một góc màn hình
+  // Giám sát quy chế thi:
+  // 1. Chuyển tab / rời khỏi màn hình làm bài (visibilitychange / pagehide)
+  // 2. Sử dụng tính năng AI chụp màn hình giải bài (phím tắt chụp màn hình, công cụ cắt ảnh/AI overlay làm mất tiêu điểm cửa sổ)
+  // TUYỆT ĐỐI KHÔNG ghi nhận vi phạm khi học sinh phóng to / thu nhỏ câu hỏi, hình vẽ, bảng số liệu (pinch-zoom, Ctrl +/-, cỡ chữ A/A+/A++, xoay màn hình, mở bàn phím).
   useEffect(() => {
     if (!isExamStarted || isSubmitted) {
-      baselineViewportRef.current = null;
       return;
     }
 
-    // Lưu kích thước khung hình chuẩn sau khi đóng bàn phím ảo (hỗ trợ chuẩn iPhone 10 -> iPhone 18)
     let lastKeyboardTimestamp = Date.now();
-    baselineViewportRef.current = {
-      width: window.innerWidth,
-      height: Math.max(window.innerHeight, window.visualViewport?.height || 0),
+    let lastDpr = window.devicePixelRatio || 1;
+    let lastVisualScale = window.visualViewport?.scale || 1;
+    let blurCheckTimeout: number | null = null;
+
+    const markZoomActivity = () => {
+      lastZoomActivityRef.current = Date.now();
+      lastDpr = window.devicePixelRatio || 1;
+      lastVisualScale = window.visualViewport?.scale || 1;
     };
 
     const handleFocusInOut = (e: Event) => {
@@ -533,83 +539,148 @@ export default function App() {
       if (document.hidden || document.visibilityState === 'hidden') {
         recordViolation(
           'tab_switch',
-          'Chuyển sang tab khác, ẩn ứng dụng hoặc khoá màn hình thiết bị trong lúc đang làm bài thi.'
+          'Chuyển sang tab khác hoặc rời khỏi màn hình làm bài thi.'
+        );
+      }
+    };
+
+    const handlePageHide = () => {
+      recordViolation(
+        'tab_switch',
+        'Chuyển sang tab khác hoặc rời khỏi màn hình làm bài thi.'
+      );
+    };
+
+    // Ghi nhận mọi thao tác phóng to/thu nhỏ hợp lệ để loại trừ hoàn toàn khỏi vi phạm
+    const handleTouchGesture = (e: TouchEvent) => {
+      if (e.touches && e.touches.length >= 2) {
+        markZoomActivity();
+      }
+    };
+
+    const handleWheelZoom = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) {
+        markZoomActivity();
+      }
+    };
+
+    const handleViewportOrWindowResize = () => {
+      // Mọi thay đổi kích thước khung hình do phóng to/thu nhỏ (pinch-zoom, Ctrl +/-, xoay màn hình, bàn phím ảo)
+      // đều là thao tác xem bài hợp lệ -> CHỈ đánh dấu thời điểm zoom, KHÔNG bao giờ tính là vi phạm
+      markZoomActivity();
+    };
+
+    // Phát hiện phím tắt chụp màn hình / gọi công cụ AI chụp màn hình giải bài
+    const handleKeyCheck = (e: KeyboardEvent) => {
+      const keyLower = (e.key || '').toLowerCase();
+
+      // Bỏ qua và ghi nhận thao tác phóng to / thu nhỏ trình duyệt (Ctrl/Cmd + '+', '-', '0')
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        !e.shiftKey &&
+        !e.altKey &&
+        (keyLower === '+' || keyLower === '=' || keyLower === '-' || keyLower === '_' || keyLower === '0')
+      ) {
+        markZoomActivity();
+        return;
+      }
+
+      const isPrintScreen = e.key === 'PrintScreen' || e.code === 'PrintScreen';
+      const isWinSnip = e.metaKey && e.shiftKey && keyLower === 's';
+      const isBrowserCapture = e.ctrlKey && e.shiftKey && keyLower === 's';
+      const isAltCapture = e.ctrlKey && e.altKey && keyLower === 'a';
+      const isMacScreenshot =
+        e.metaKey && e.shiftKey && (keyLower === '3' || keyLower === '4' || keyLower === '5');
+
+      if (isPrintScreen || isWinSnip || isBrowserCapture || isAltCapture || isMacScreenshot) {
+        recordViolation(
+          'ai_screen_capture',
+          'Phát hiện thao tác chụp màn hình hoặc kích hoạt tính năng AI chụp màn hình để giải bài.'
         );
       }
     };
 
     const handleWindowBlur = () => {
-      // Nếu học sinh mở cửa sổ nổi (floating window / công cụ AI giải bài) đè lên góc màn hình hoặc chuyển sang cửa sổ khác
-      setTimeout(() => {
-        if (document.hidden) {
+      const dprAtBlur = window.devicePixelRatio || 1;
+      const scaleAtBlur = window.visualViewport?.scale || 1;
+
+      if (blurCheckTimeout !== null) {
+        window.clearTimeout(blurCheckTimeout);
+      }
+
+      // Chờ 300ms để phân biệt rõ thao tác phóng to/thu nhỏ trình duyệt với việc mở lớp phủ AI chụp màn hình / cửa sổ nổi AI
+      blurCheckTimeout = window.setTimeout(() => {
+        blurCheckTimeout = null;
+        const now = Date.now();
+        const curDpr = window.devicePixelRatio || 1;
+        const curScale = window.visualViewport?.scale || 1;
+
+        // Nếu đang ẩn tab thì sự kiện visibilitychange đã xử lý chuyển tab
+        if (document.hidden || document.visibilityState === 'hidden') {
           recordViolation(
             'tab_switch',
-            'Chuyển sang tab khác, ẩn ứng dụng hoặc khoá màn hình thiết bị trong lúc đang làm bài thi.'
+            'Chuyển sang tab khác hoặc rời khỏi màn hình làm bài thi.'
           );
-        } else if (!document.hasFocus()) {
+          return;
+        }
+
+        // Bỏ qua nếu vừa có thao tác phóng to / thu nhỏ (pinch-zoom, đổi tỉ lệ zoom, bàn phím ảo)
+        const zoomChanged =
+          Math.abs(curDpr - dprAtBlur) > 0.01 ||
+          Math.abs(curDpr - lastDpr) > 0.01 ||
+          Math.abs(curScale - scaleAtBlur) > 0.01 ||
+          Math.abs(curScale - lastVisualScale) > 0.01 ||
+          now - lastZoomActivityRef.current < 1800 ||
+          now - lastKeyboardTimestamp < 1200;
+
+        if (zoomChanged) {
+          lastDpr = curDpr;
+          lastVisualScale = curScale;
+          return;
+        }
+
+        // Khi không phải phóng to/thu nhỏ mà cửa sổ mất tiêu điểm (ví dụ: mở Circle to Search / Google Lens / Snipping Tool / AI overlay chụp màn hình)
+        if (!document.hasFocus()) {
           recordViolation(
-            'window_blur',
-            'Rời khỏi màn hình làm bài hoặc mở cửa sổ nổi / công cụ AI đè lên một góc màn hình.'
+            'ai_screen_capture',
+            'Phát hiện kích hoạt công cụ AI chụp màn hình giải bài hoặc chuyển tiêu điểm ra ngoài màn hình làm bài.'
           );
         }
-      }, 150);
-    };
-
-    const handleViewportResize = () => {
-      // Bỏ qua khi học sinh đang gõ hoặc vừa đóng bàn phím ảo trên iPhone / Android (hiệu ứng trượt bàn phím iOS kéo dài ~500ms)
-      const activeTag = document.activeElement?.tagName;
-      if (
-        activeTag === 'INPUT' ||
-        activeTag === 'TEXTAREA' ||
-        activeTag === 'SELECT' ||
-        Date.now() - lastKeyboardTimestamp < 1200
-      ) {
-        return;
-      }
-
-      const base = baselineViewportRef.current;
-      if (!base) return;
-
-      const curW = window.visualViewport ? window.visualViewport.width : window.innerWidth;
-      const curH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-
-      // Nếu thanh địa chỉ Safari trên iPhone thu gọn làm chiều cao tăng lên thì cập nhật lại mốc chuẩn
-      if (curW >= base.width && curH > base.height) {
-        baselineViewportRef.current = { width: curW, height: curH };
-        return;
-      }
-
-      const widthRatio = curW / Math.max(1, base.width);
-      const heightRatio = curH / Math.max(1, base.height);
-
-      // Phát hiện chia đôi màn hình (split-screen) hoặc cửa sổ thu nhỏ / che một góc màn hình để dùng AI
-      if (widthRatio < 0.85 || heightRatio < 0.72) {
-        recordViolation(
-          'screen_partial_cover',
-          'Thu nhỏ khung hình, chia đôi màn hình hoặc mở cửa sổ ứng dụng/AI che một phần màn hình khi đang làm bài.'
-        );
-      }
+      }, 300);
     };
 
     document.addEventListener('focusin', handleFocusInOut);
     document.addEventListener('focusout', handleFocusInOut);
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    window.addEventListener('pagehide', handleVisibilityChange);
+    window.addEventListener('pagehide', handlePageHide);
     window.addEventListener('blur', handleWindowBlur);
-    window.addEventListener('resize', handleViewportResize);
+    window.addEventListener('keydown', handleKeyCheck);
+    window.addEventListener('keyup', handleKeyCheck);
+    window.addEventListener('touchstart', handleTouchGesture, { passive: true });
+    window.addEventListener('touchmove', handleTouchGesture, { passive: true });
+    window.addEventListener('wheel', handleWheelZoom, { passive: true });
+    window.addEventListener('resize', handleViewportOrWindowResize);
     if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', handleViewportResize);
+      window.visualViewport.addEventListener('resize', handleViewportOrWindowResize);
     }
 
     return () => {
+      if (blurCheckTimeout !== null) {
+        window.clearTimeout(blurCheckTimeout);
+      }
       document.removeEventListener('focusin', handleFocusInOut);
       document.removeEventListener('focusout', handleFocusInOut);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      window.removeEventListener('pagehide', handleVisibilityChange);
+      window.removeEventListener('pagehide', handlePageHide);
       window.removeEventListener('blur', handleWindowBlur);
-      window.removeEventListener('resize', handleViewportResize);
+      window.removeEventListener('keydown', handleKeyCheck);
+      window.removeEventListener('keyup', handleKeyCheck);
+      window.removeEventListener('touchstart', handleTouchGesture);
+      window.removeEventListener('touchmove', handleTouchGesture);
+      window.removeEventListener('wheel', handleWheelZoom);
+      window.removeEventListener('resize', handleViewportOrWindowResize);
       if (window.visualViewport) {
-        window.visualViewport.removeEventListener('resize', handleViewportResize);
+        window.visualViewport.removeEventListener('resize', handleViewportOrWindowResize);
       }
     };
   }, [isExamStarted, isSubmitted]);
@@ -1010,7 +1081,7 @@ export default function App() {
                     ? 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border-rose-500/50 animate-pulse shadow-sm shadow-rose-950'
                     : 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-500/40'
                 }`}
-                title="Xem nhật ký giám sát chống mở tab khác / khoá màn hình / dùng AI giải bài"
+                title="Xem nhật ký giám sát (chỉ ghi nhận khi chuyển tab hoặc dùng AI chụp màn hình giải bài)"
               >
                 {violationLogs.length > 0 ? (
                   <>
@@ -1641,7 +1712,7 @@ export default function App() {
             <div className="p-3 rounded-xl bg-[#0b1739] border border-sky-800/80 text-xs text-sky-200 space-y-1">
               <div className="font-bold text-amber-300">Lưu ý quy chế phòng thi:</div>
               <p className="leading-relaxed">
-                Hệ thống tự động phát hiện và ghi nhận mọi trường hợp mở tab khác, khoá màn hình, chia đôi màn hình hoặc mở cửa sổ nổi che một góc màn hình để sử dụng AI giải bài. Toàn bộ số lần vi phạm (<strong className="text-rose-400">{violationLogs.length} lần</strong>) sẽ được hiển thị trên Phiếu Kết Quả và Bảng Xếp Hạng của giáo viên.
+                Hệ thống chỉ ghi nhận vi phạm khi học sinh <strong className="text-white">chuyển tab khỏi màn hình làm bài</strong> hoặc <strong className="text-white">sử dụng tính năng AI chụp màn hình để giải bài</strong>. Thao tác phóng to / thu nhỏ câu hỏi, hình vẽ, bảng số liệu để xem rõ hơn không bị tính là vi phạm. Tổng số lần vi phạm (<strong className="text-rose-400">{violationLogs.length} lần</strong>) sẽ hiển thị trên Phiếu Kết Quả và mục Thống Kê của giáo viên.
               </p>
             </div>
 
@@ -1692,7 +1763,7 @@ export default function App() {
                     Nhật Ký Giám Sát & Báo Vi Phạm
                   </h3>
                   <p className="text-xs text-sky-300">
-                    Chống mở tab khác, khoá màn hình hoặc mở cửa sổ nổi dùng AI giải bài
+                    Chỉ ghi nhận khi chuyển tab khỏi màn hình làm bài hoặc dùng AI chụp màn hình giải bài
                   </p>
                 </div>
               </div>
@@ -1713,7 +1784,7 @@ export default function App() {
                     Chưa phát hiện vi phạm nào (0 lần)
                   </div>
                   <p className="text-xs text-sky-300">
-                    Học sinh đang làm bài nghiêm túc, không chuyển tab, không khoá màn hình hay dùng cửa sổ nổi AI.
+                    Học sinh đang làm bài nghiêm túc. Phóng to / thu nhỏ câu hỏi, hình vẽ, bảng số liệu để xem rõ hơn không tính là vi phạm.
                   </p>
                 </div>
               ) : (

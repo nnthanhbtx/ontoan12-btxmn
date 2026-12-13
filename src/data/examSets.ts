@@ -1,4 +1,5 @@
 import { ExamSet } from '../types/exam';
+import { ck1ExamSets } from './ck1';
 
 export const examSets: ExamSet[] = [
   {
@@ -4794,6 +4795,7 @@ export const examSets: ExamSet[] = [
       },
     ],
   },
+  ...ck1ExamSets,
 ];
 
 

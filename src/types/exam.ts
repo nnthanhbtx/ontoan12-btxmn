@@ -150,7 +150,7 @@ export interface PartScoreDetail {
 export interface ExamViolationLog {
   id: string;
   timestamp: string;
-  type: 'tab_switch' | 'window_blur' | 'screen_partial_cover';
+  type: 'tab_switch' | 'ai_screen_capture' | 'window_blur' | 'screen_partial_cover';
   message: string;
 }
 

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Copy, Check, Eye, Code2 } from 'lucide-react';
+import { Copy, Check, Eye, Code2, ZoomIn, ZoomOut, RotateCcw, X } from 'lucide-react';
 import { playClickSound } from '../utils/audio';
 import { getSpaceTikzCode, renderSpaceTikzSvg } from './SpaceTikzFigures';
+import { renderCk1OxyzSvg } from './Ck1OxyzFigures';
 
 export type TikzDiagramType =
   | 'number_line_intersection'
@@ -596,6 +597,8 @@ export const TikzFigure: React.FC<TikzFigureProps> = ({
 }) => {
   const [showCode, setShowCode] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [isZoomOpen, setIsZoomOpen] = useState(false);
+  const [zoomScale, setZoomScale] = useState(1.25);
 
   // Chuẩn mã TikZ tương ứng cho từng hình vẽ toán học (ẩn kết quả bằng dấu ?)
   const getTikzCode = (diagramType?: TikzDiagramType | string): string => {
@@ -8438,6 +8441,10 @@ export const TikzFigure: React.FC<TikzFigureProps> = ({
         );
 
       default: {
+        const ck1Svg = renderCk1OxyzSvg(type);
+        if (ck1Svg) {
+          return ck1Svg;
+        }
         const spaceSvg = renderSpaceTikzSvg(type);
         if (spaceSvg) {
           return spaceSvg;
@@ -8453,34 +8460,136 @@ export const TikzFigure: React.FC<TikzFigureProps> = ({
   const renderedSvg = renderSvgDiagram();
   if (!renderedSvg && !imageUrl) return null;
 
-  return (
-    <div className={`rounded-xl border border-sky-900/60 bg-[#060e20] p-2 sm:p-4 shadow-inner space-y-2 my-2.5 sm:my-3 ${className}`}>
-      {caption && (
-        <div className="text-sky-300 font-semibold text-[11px] sm:text-xs">
-          {caption}
-        </div>
-      )}
+  const openZoom = () => {
+    playClickSound();
+    setZoomScale(1.25);
+    setIsZoomOpen(true);
+  };
 
-      {/* Hình ảnh gốc trích xuất từ Word / PDF (nếu có) */}
-      {imageUrl && (
-        <div className="flex justify-center items-center py-1 sm:py-2 overflow-x-auto">
-          <div className="bg-white p-2 sm:p-3 rounded-lg border border-slate-300 shadow-xs max-w-lg w-full flex justify-center">
-            <img
-              src={imageUrl}
-              alt={caption || 'Hình vẽ câu hỏi'}
-              className="max-w-full max-h-[320px] w-auto h-auto object-contain rounded"
-              loading="lazy"
-            />
+  return (
+    <>
+      <div className={`rounded-xl border border-sky-900/60 bg-[#060e20] p-2 sm:p-4 shadow-inner space-y-2 my-2.5 sm:my-3 ${className}`}>
+        <div className="flex items-center justify-between gap-2">
+          <div className="text-sky-300 font-semibold text-[11px] sm:text-xs">
+            {caption || 'Hình vẽ minh hoạ'}
+          </div>
+          <button
+            type="button"
+            onClick={openZoom}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-950/90 hover:bg-sky-900 border border-sky-800/80 text-cyan-300 text-[11px] font-bold transition-colors select-none"
+            title="Phóng to hình vẽ / bảng biến thiên để xem rõ hơn"
+          >
+            <ZoomIn className="w-3.5 h-3.5" />
+            <span>Phóng to</span>
+          </button>
+        </div>
+
+        {/* Hình ảnh gốc trích xuất từ Word / PDF (nếu có) */}
+        {imageUrl && (
+          <div
+            onClick={openZoom}
+            className="flex justify-center items-center py-1 sm:py-2 overflow-x-auto cursor-zoom-in"
+            title="Chạm để phóng to hình vẽ"
+          >
+            <div className="bg-white p-2 sm:p-3 rounded-lg border border-slate-300 shadow-xs max-w-lg w-full flex justify-center">
+              <img
+                src={imageUrl}
+                alt={caption || 'Hình vẽ câu hỏi'}
+                className="max-w-full max-h-[320px] w-auto h-auto object-contain rounded"
+                loading="lazy"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Vector Figure Container */}
+        {renderedSvg && !imageUrl && (
+          <div
+            onClick={openZoom}
+            className="flex justify-center items-center py-1 sm:py-2 overflow-x-auto cursor-zoom-in"
+            title="Chạm để phóng to hình vẽ"
+          >
+            {renderedSvg}
+          </div>
+        )}
+      </div>
+
+      {/* Modal phóng to hình vẽ / bảng biến thiên an toàn ngay trong màn hình làm bài */}
+      {isZoomOpen && (
+        <div
+          className="fixed inset-0 z-[70] bg-black/90 backdrop-blur-sm flex flex-col items-center justify-center p-3 sm:p-6 animate-fadeIn"
+          onClick={() => setIsZoomOpen(false)}
+        >
+          <div
+            className="w-full max-w-5xl max-h-[92vh] bg-[#071126] border border-sky-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-sky-900 bg-[#0b1739] flex-wrap">
+              <span className="text-xs sm:text-sm font-extrabold text-cyan-300 truncate">
+                {caption || 'Xem phóng to hình vẽ'}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setZoomScale((s) => Math.max(0.75, Number((s - 0.25).toFixed(2))))}
+                  className="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-sky-950 hover:bg-sky-900 border border-sky-800 text-sky-200 text-xs font-bold flex items-center gap-1"
+                  title="Thu nhỏ"
+                >
+                  <ZoomOut className="w-4 h-4" />
+                </button>
+                <span className="min-w-[52px] text-center text-xs font-mono font-bold text-amber-300">
+                  {Math.round(zoomScale * 100)}%
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setZoomScale((s) => Math.min(2.5, Number((s + 0.25).toFixed(2))))}
+                  className="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-sky-950 hover:bg-sky-900 border border-sky-800 text-sky-200 text-xs font-bold flex items-center gap-1"
+                  title="Phóng to thêm"
+                >
+                  <ZoomIn className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZoomScale(1)}
+                  className="min-h-[36px] px-2.5 py-1.5 rounded-lg bg-sky-950 hover:bg-sky-900 border border-sky-800 text-sky-200 text-xs font-bold flex items-center gap-1"
+                  title="Đặt lại 100%"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsZoomOpen(false)}
+                  className="min-h-[36px] px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 text-xs font-bold flex items-center gap-1 ml-1"
+                >
+                  <X className="w-4 h-4" />
+                  <span>Đóng</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-auto p-4 sm:p-6 flex items-center justify-center bg-slate-950/70">
+              <div
+                style={{
+                  transform: `scale(${zoomScale})`,
+                  transformOrigin: 'center center',
+                  transition: 'transform 120ms ease-out',
+                }}
+                className="bg-white p-3 sm:p-5 rounded-xl shadow-2xl max-w-full"
+              >
+                {imageUrl ? (
+                  <img
+                    src={imageUrl}
+                    alt={caption || 'Hình vẽ phóng to'}
+                    className="max-w-full max-h-[65vh] w-auto h-auto object-contain"
+                  />
+                ) : (
+                  <div className="min-w-[300px] sm:min-w-[480px]">{renderedSvg}</div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}
-
-      {/* Vector Figure Container */}
-      {renderedSvg && !imageUrl && (
-        <div className="flex justify-center items-center py-1 sm:py-2 overflow-x-auto">
-          {renderedSvg}
-        </div>
-      )}
-    </div>
+    </>
   );
 };
