@@ -201,8 +201,8 @@ export const ResultReport: React.FC<ResultReportProps> = ({
         </div>
       </div>
 
-      {/* 4 Phần Chi Tiết Điểm Số */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Các Phần Chi Tiết Điểm Số */}
+      <div className={`grid grid-cols-1 sm:grid-cols-2 ${scoreDetail.part4Max > 0 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4`}>
         {/* Phần I */}
         <div className="p-4 rounded-2xl bg-[#0b1739] border border-sky-800/60 space-y-1.5 shadow-md">
           <div className="text-xs font-bold text-cyan-300">Phần I: Trắc nghiệm 4 lựa chọn</div>
@@ -240,16 +240,18 @@ export const ResultReport: React.FC<ResultReportProps> = ({
         </div>
 
         {/* Phần IV */}
-        <div className="p-4 rounded-2xl bg-[#0b1739] border border-sky-800/60 space-y-1.5 shadow-md">
-          <div className="text-xs font-bold text-cyan-300">Phần IV: Tự luận ghép bước</div>
-          <div className="text-2xl font-black font-mono text-white tabular-nums">
-            {scoreDetail.part4Score}
-            <span className="text-sm text-sky-400 font-normal"> / {scoreDetail.part4Max}đ</span>
+        {scoreDetail.part4Max > 0 && (
+          <div className="p-4 rounded-2xl bg-[#0b1739] border border-sky-800/60 space-y-1.5 shadow-md">
+            <div className="text-xs font-bold text-cyan-300">Phần IV: Tự luận ghép bước</div>
+            <div className="text-2xl font-black font-mono text-white tabular-nums">
+              {scoreDetail.part4Score}
+              <span className="text-sm text-sky-400 font-normal"> / {scoreDetail.part4Max}đ</span>
+            </div>
+            <div className="text-xs text-sky-300">
+              Sắp xếp logic {scoreDetail.part4Details.length} bài tự luận
+            </div>
           </div>
-          <div className="text-xs text-sky-300">
-            Sắp xếp logic {scoreDetail.part4Details.length} bài tự luận
-          </div>
-        </div>
+        )}
       </div>
 
       {/* Đánh Giá Năng Lực Toán Học */}

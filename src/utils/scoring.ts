@@ -65,7 +65,9 @@ export function calculateScore(exam: ExamSet, answers: StudentAnswers): PartScor
   // 4. Chấm Phần IV (Sắp xếp các dòng lời giải theo thứ tự đúng)
   let part4Score = 0;
   const part4Max =
-    Math.round(exam.part4.reduce((acc, q) => acc + (q.points || 0.75), 0) * 100) / 100 || 2.0;
+    exam.part4.length > 0
+      ? Math.round(exam.part4.reduce((acc, q) => acc + (q.points || 0.75), 0) * 100) / 100
+      : 0;
 
   const part4Details = exam.part4.map((q) => {
     const maxQScore = q.points || 0.75;
@@ -121,7 +123,10 @@ export function calculateScore(exam: ExamSet, answers: StudentAnswers): PartScor
   const knowledgeRecall = Math.min(100, Math.round((p1Correct / Math.max(1, exam.part1.length)) * 100));
   const understanding = Math.min(100, Math.round((part2Score / Math.max(1, part2Max)) * 100));
   const application = Math.min(100, Math.round((p3Correct / Math.max(1, exam.part3.length)) * 100));
-  const logicalReasoning = Math.min(100, Math.round((part4Score / part4Max) * 100));
+  const logicalReasoning =
+    part4Max > 0
+      ? Math.min(100, Math.round((part4Score / part4Max) * 100))
+      : Math.round((understanding + application) / 2);
 
   return {
     part1Score,
