@@ -30,7 +30,7 @@ interface StoredSubmission {
   violationLogs?: {
     id: string;
     timestamp: string;
-    type: 'tab_switch' | 'window_blur' | 'screen_partial_cover';
+    type: 'tab_switch' | 'ai_screen_capture' | 'window_blur' | 'screen_partial_cover';
     message: string;
   }[];
   sourceOrigin?: string;
@@ -264,7 +264,7 @@ async function startServer() {
       });
 
       const response = await ai.models.generateContent({
-        model: 'gemini-3.8-flash',
+        model: 'gemini-4-hydrogen',
         contents: {
           parts: [
             {
