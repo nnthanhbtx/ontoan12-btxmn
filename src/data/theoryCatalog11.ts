@@ -2,147 +2,240 @@ import type { ChapterTheoryGroup, LessonTheory, TheoryFigure } from './theoryCat
 import { THEORY_CATALOG_11_VOL1 } from './theoryCatalog11Vol1';
 import { THEORY_CATALOG_11_VOL2 } from './theoryCatalog11Vol2';
 
-const LESSON_11_FIGURES_MAP: Record<string, TheoryFigure[]> = {
+interface Lesson11FigureEntry extends TheoryFigure {
+  sectionIndex?: number;
+}
+
+const LESSON_11_FIGURES_MAP: Record<string, Lesson11FigureEntry[]> = {
   'g11-bai-1': [
     {
+      sectionIndex: 0,
+      src: '/assets/sgk11-figures/g11_b1_goc_lg.png',
+      caption:
+        'Hình 1.3 — Góc lượng giác $(Ou, Ov)$: quy ước chiều dương ngược chiều kim đồng hồ và chiều âm cùng chiều kim đồng hồ.',
+      source: 'SGK Toán 11 Tập 1 trang 6',
+    },
+    {
+      sectionIndex: 1,
       src: '/assets/sgk11-figures/g11_b1_duong_tron_lg.png',
       caption:
-        'Hình 1.7 & Hình 1.8 — Điểm trên đường tròn lượng giác biểu diễn góc lượng giác có số đo α.',
-      source: 'SGK Toán 11 Tập 1 trang 9',
+        'Hình 1.7 — Đường tròn lượng giác tâm $O$ bán kính $R = 1$, điểm gốc $A(1; 0)$ và điểm $M$ biểu diễn góc lượng giác có số đo $\\alpha$.',
+      source: 'SGK Toán 11 Tập 1 trang 10',
+    },
+    {
+      sectionIndex: 1,
+      src: '/assets/sgk11-figures/g11_b1_gtlg.png',
+      caption:
+        'Hình 1.9a & Hình 1.9b — Giá trị lượng giác $\\cos\\alpha = x_M$, $\\sin\\alpha = y_M$ của góc lượng giác $\\alpha$ trên đường tròn lượng giác.',
+      source: 'SGK Toán 11 Tập 1 trang 11',
     },
   ],
   'g11-bai-3': [
     {
+      sectionIndex: 1,
       src: '/assets/sgk11-figures/g11_b3_dothi_sin.png',
-      caption: 'Hình 1.14 — Đồ thị của hàm số y = sin x trên ℝ.',
-      source: 'SGK Toán 11 Tập 1 trang 26',
+      caption: 'Hình 1.14 — Đồ thị của hàm số $y = \\sin x$ trên $\\mathbb{R}$ (chu kì $T = 2\\pi$).',
+      source: 'SGK Toán 11 Tập 1 trang 25',
     },
     {
+      sectionIndex: 1,
       src: '/assets/sgk11-figures/g11_b3_dothi_cos.png',
-      caption: 'Hình 1.15 — Đồ thị của hàm số y = cos x trên ℝ.',
+      caption: 'Hình 1.15 — Đồ thị của hàm số $y = \\cos x$ trên $\\mathbb{R}$ (chu kì $T = 2\\pi$).',
       source: 'SGK Toán 11 Tập 1 trang 27',
     },
     {
+      sectionIndex: 1,
       src: '/assets/sgk11-figures/g11_b3_dothi_tan.png',
-      caption: 'Hình 1.16 — Đồ thị của hàm số y = tan x.',
+      caption: 'Hình 1.16 — Đồ thị của hàm số $y = \\tan x$ (chu kì $T = \\pi$).',
       source: 'SGK Toán 11 Tập 1 trang 28',
     },
     {
+      sectionIndex: 1,
       src: '/assets/sgk11-figures/g11_b3_dothi_cot.png',
-      caption: 'Hình 1.17 — Đồ thị của hàm số y = cot x.',
+      caption: 'Hình 1.17 — Đồ thị của hàm số $y = \\cot x$ (chu kì $T = \\pi$).',
       source: 'SGK Toán 11 Tập 1 trang 29',
     },
   ],
   'g11-bai-10': [
     {
+      sectionIndex: 1,
       src: '/assets/sgk11-figures/g11_b10_hinh_chop.png',
-      caption: 'Hình 4.10 — Hình chóp S.A₁A₂...Aₙ với đỉnh S, mặt đáy và các mặt bên.',
-      source: 'SGK Toán 11 Tập 1 trang 75',
+      caption: 'Hình 4.11 — Hình chóp tứ giác $S.ABCD$ với đỉnh $S$, mặt đáy $ABCD$ và các mặt bên.',
+      source: 'SGK Toán 11 Tập 1 trang 76',
     },
     {
+      sectionIndex: 1,
       src: '/assets/sgk11-figures/g11_b10_tu_dien.png',
-      caption: 'Hình 4.11 & Hình 4.12 — Hình chóp tứ giác S.ABCD và hình tứ diện ABCD.',
+      caption:
+        'Hình 4.12 — Hình tứ diện $ABCD$ và cách xác định giao điểm của đường thẳng với mặt phẳng.',
       source: 'SGK Toán 11 Tập 1 trang 76',
+    },
+  ],
+  'g11-bai-11': [
+    {
+      sectionIndex: 0,
+      src: '/assets/sgk11-figures/g11_b11_hai_dt_ss.png',
+      caption:
+        'Hình 4.16 — Hai hình bình hành $ABCD$ và $ABEF$ không đồng phẳng minh họa các cặp đường thẳng song song và chéo nhau.',
+      source: 'SGK Toán 11 Tập 1 trang 79',
     },
   ],
   'g11-bai-12': [
     {
+      sectionIndex: 0,
       src: '/assets/sgk11-figures/g11_b12_dt_song_song_mp.png',
       caption:
-        'Hình 4.36 & Hình 4.37 — Vị trí tương đối của đường thẳng và mặt phẳng; điều kiện đường thẳng song song với mặt phẳng.',
+        'Hình 4.36 & Hình 4.37 — Điều kiện đường thẳng $a$ song song với mặt phẳng $(P)$ và định lí giao tuyến.',
       source: 'SGK Toán 11 Tập 1 trang 85',
     },
   ],
   'g11-bai-13': [
     {
+      sectionIndex: 0,
+      src: '/assets/sgk11-figures/g11_b13_hai_mp_ss.png',
+      caption:
+        'Hình 4.41 — Điều kiện hai mặt phẳng $(\\alpha)$ và $(\\beta)$ song song qua hai đường thẳng cắt nhau $a, b$.',
+      source: 'SGK Toán 11 Tập 1 trang 89',
+    },
+    {
+      sectionIndex: 1,
       src: '/assets/sgk11-figures/g11_b13_lang_tru.png',
       caption:
-        "Hình 4.50 — Hình lăng trụ A₁A₂...Aₙ.A'₁A'₂...A'ₙ với hai mặt đáy song song và các cạnh bên song song, bằng nhau.",
+        "Hình 4.50 — Hình lăng trụ $A_1A_2\\dots A_n.A'_1A'_2\\dots A'_n$ có hai mặt đáy song song và các cạnh bên song song, bằng nhau.",
       source: 'SGK Toán 11 Tập 1 trang 92',
     },
   ],
   'g11-bai-14': [
     {
+      sectionIndex: 0,
       src: '/assets/sgk11-figures/g11_b14_phep_chieu_ss.png',
-      caption: 'Hình 4.56 — Phép chiếu song song lên mặt phẳng (α) theo phương chiếu l.',
+      caption:
+        'Hình 4.56 — Phép chiếu song song lên mặt phẳng $(\\alpha)$ theo phương chiếu $\\Delta$ (hình chiếu điểm $M$ là $M\'$).',
       source: 'SGK Toán 11 Tập 1 trang 95',
+    },
+  ],
+  'g11-bai-17': [
+    {
+      sectionIndex: 0,
+      src: '/assets/sgk11-figures/g11_b17_lien_tuc.png',
+      caption:
+        'Hình 5.7 — Minh họa đồ thị hàm số liên tục $y = f(x)$ (đường liền nét) và hàm số gián đoạn $y = g(x)$ tại $x = \\dfrac{1}{2}$.',
+      source: 'SGK Toán 11 Tập 1 trang 120',
     },
   ],
   'g11-bai-20': [
     {
+      sectionIndex: 0,
       src: '/assets/sgk11-figures/g11_b20_dothi_ham_mu.png',
-      caption: 'Hình 6.1 — Đồ thị hàm số mũ y = aˣ trong hai trường hợp a > 1 và 0 < a < 1.',
+      caption:
+        'Hình 6.1 — Dạng đồ thị hàm số mũ $y = a^x$ trong hai trường hợp $a > 1$ (đồng biến) và $0 < a < 1$ (nghịch biến).',
       source: 'SGK Toán 11 Tập 2 trang 17',
     },
     {
+      sectionIndex: 0,
       src: '/assets/sgk11-figures/g11_b20_dothi_logarit.png',
       caption:
-        'Hình 6.3 — Đồ thị hàm số lôgarit y = logₐ x trong hai trường hợp a > 1 và 0 < a < 1.',
+        'Hình 6.3 — Dạng đồ thị hàm số lôgarit $y = \\log_a x$ trong hai trường hợp $a > 1$ và $0 < a < 1$.',
       source: 'SGK Toán 11 Tập 2 trang 18',
+    },
+  ],
+  'g11-bai-22': [
+    {
+      sectionIndex: 0,
+      src: '/assets/sgk11-figures/g11_b22_hai_dt_vg.png',
+      caption:
+        'Hình 7.2 — Cách xác định góc giữa hai đường thẳng chéo nhau $m$ và $n$ trong không gian qua hai đường thẳng cắt nhau $a, b$.',
+      source: 'SGK Toán 11 Tập 2 trang 28',
     },
   ],
   'g11-bai-23': [
     {
+      sectionIndex: 0,
       src: '/assets/sgk11-figures/g11_b23_dt_vuong_goc_mp.png',
       caption:
-        'Hình 7.12 — Đường thẳng d vuông góc với hai đường thẳng cắt nhau a và b thuộc mặt phẳng (P).',
+        'Hình 7.12 — Đường thẳng $\\Delta$ vuông góc với hai đường thẳng cắt nhau $a$ và $b$ nằm trong mặt phẳng $(P)$ thì $\\Delta \\perp (P)$.',
       source: 'SGK Toán 11 Tập 2 trang 32',
     },
   ],
   'g11-bai-24': [
     {
+      sectionIndex: 0,
       src: '/assets/sgk11-figures/g11_b24_ba_duong_vg.png',
-      caption: 'Hình 7.33 — Phép chiếu vuông góc và Định lí ba đường vuông góc trên mặt phẳng (P).',
-      source: 'SGK Toán 11 Tập 2 trang 38',
+      caption:
+        "Hình 7.34 — Phép chiếu vuông góc và Định lí ba đường vuông góc: $b \\perp a \\Leftrightarrow b \\perp a'$ với $b \\subset (P)$.",
+      source: 'SGK Toán 11 Tập 2 trang 39',
     },
     {
+      sectionIndex: 0,
       src: '/assets/sgk11-figures/g11_b24_goc_dt_mp.png',
       caption:
-        "Hình 7.37 — Góc giữa đường thẳng d và mặt phẳng (P) là góc giữa d và hình chiếu vuông góc d' của nó trên (P).",
-      source: 'SGK Toán 11 Tập 2 trang 40',
+        "Hình 7.38 — Góc giữa đường thẳng $a$ và mặt phẳng $(P)$ là góc giữa $a$ và hình chiếu vuông góc $a'$ của nó trên $(P)$.",
+      source: 'SGK Toán 11 Tập 2 trang 41',
     },
   ],
   'g11-bai-25': [
     {
+      sectionIndex: 0,
       src: '/assets/sgk11-figures/g11_b25_goc_hai_mp.png',
-      caption: 'Hình 7.42 — Góc giữa hai mặt phẳng và góc phẳng nhị diện.',
+      caption:
+        'Hình 7.44 — Góc giữa hai mặt phẳng $(P)$ và $(Q)$ là góc giữa hai đường thẳng $a, b$ lần lượt vuông góc với $(P), (Q)$.',
       source: 'SGK Toán 11 Tập 2 trang 44',
     },
     {
+      sectionIndex: 0,
+      src: '/assets/sgk11-figures/g11_b25_nhi_dien.png',
+      caption:
+        'Hình 7.53 — Góc phẳng nhị diện $\\widehat{xOy}$ của góc nhị diện $[P, a, Q]$ (với $Ox \\perp a, Oy \\perp a$).',
+      source: 'SGK Toán 11 Tập 2 trang 47',
+    },
+    {
+      sectionIndex: 1,
       src: '/assets/sgk11-figures/g11_b25_chop_deu_chop_cut.png',
-      caption: 'Hình 7.62 & Hình 7.63 — Hình chóp đều và hình chóp cụt đều.',
-      source: 'SGK Toán 11 Tập 2 trang 50',
+      caption:
+        'Hình 7.69 & Hình 7.70 — Hình chóp đều $S.A_1A_2\\dots A_n$ và hình chóp cụt đều $A_1A_2\\dots A_n.B_1B_2\\dots B_n$.',
+      source: 'SGK Toán 11 Tập 2 trang 52',
     },
   ],
   'g11-bai-26': [
     {
+      sectionIndex: 0,
       src: '/assets/sgk11-figures/g11_b26_khoang_cach.png',
       caption:
-        'Hình 7.78 — Khoảng cách từ một điểm đến mặt phẳng, giữa đường thẳng và mặt phẳng song song, giữa hai mặt phẳng song song.',
+        'Hình 7.78 — Khoảng cách giữa đường thẳng $a$ song song với mặt phẳng $(P)$: $d(a, (P)) = MA = NB$.',
       source: 'SGK Toán 11 Tập 2 trang 55',
+    },
+    {
+      sectionIndex: 0,
+      src: '/assets/sgk11-figures/g11_b26_kc_cheo_nhau.png',
+      caption:
+        'Hình 7.84 — Đường vuông góc chung $\\Delta$ và khoảng cách $MN = d(a, b)$ giữa hai đường thẳng chéo nhau $a$ và $b$.',
+      source: 'SGK Toán 11 Tập 2 trang 57',
     },
   ],
   'g11-bai-27': [
     {
+      sectionIndex: 0,
       src: '/assets/sgk11-figures/g11_b27_the_tich.png',
       caption:
-        'Hình 7.93 — Công thức thể tích khối chóp, khối chóp cụt đều và khối lăng trụ.',
+        "Hình 7.93 — Công thức thể tích khối chóp $V = \\dfrac{1}{3}Sh$, khối chóp cụt đều $V = \\dfrac{1}{3}(S + S' + \\sqrt{SS'})h$ và khối lăng trụ $V = Sh$.",
       source: 'SGK Toán 11 Tập 2 trang 61',
     },
   ],
   'g11-bai-28': [
     {
+      sectionIndex: 0,
       src: '/assets/sgk11-figures/g11_b28_so_do_venn.png',
       caption:
-        'Hình 8.1 — Sơ đồ Venn biểu diễn biến cố hợp A ∪ B và biến cố giao A ∩ B.',
-      source: 'SGK Toán 11 Tập 2 trang 67',
+        'Hình 8.1 & Hình 8.2 — Sơ đồ Venn biểu diễn biến cố hợp $A \\cup B$ và biến cố giao $A \\cap B$ trong không gian mẫu $\\Omega$.',
+      source: 'SGK Toán 11 Tập 2 trang 67–68',
     },
   ],
   'g11-bai-31': [
     {
+      sectionIndex: 0,
       src: '/assets/sgk11-figures/g11_b31_tiep_tuyen.png',
       caption:
-        'Hình 9.3 — Ý nghĩa hình học của đạo hàm: hệ số góc tiếp tuyến M₀T của đồ thị hàm số y = f(x) tại điểm M₀(x₀; f(x₀)).',
+        'Hình 9.3 — Ý nghĩa hình học của đạo hàm: cát tuyến $PQ$ dần tới tiếp tuyến $t$ của đồ thị $(C)$ tại điểm $P(x_0; f(x_0))$.',
       source: 'SGK Toán 11 Tập 2 trang 84',
     },
   ],
@@ -158,14 +251,20 @@ function attachFiguresToCatalog(chapters: ChapterTheoryGroup[]): ChapterTheoryGr
       }
       return {
         ...lesson,
-        sections: lesson.sections.map((sec, idx) =>
-          idx === 0
+        sections: lesson.sections.map((sec, idx) => {
+          const matched = figs
+            .filter((f) => {
+              const targetIdx = Math.min(f.sectionIndex ?? 0, lesson.sections.length - 1);
+              return targetIdx === idx;
+            })
+            .map(({ sectionIndex: _ignored, ...rest }) => rest);
+          return matched.length > 0
             ? {
                 ...sec,
-                figures: [...(sec.figures || []), ...figs],
+                figures: [...(sec.figures || []), ...matched],
               }
-            : sec
-        ),
+            : sec;
+        }),
       };
     }),
   }));

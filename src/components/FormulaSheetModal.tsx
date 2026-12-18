@@ -283,7 +283,9 @@ export const FormulaSheetModal: React.FC<FormulaSheetModalProps> = ({
                       className="flex items-start gap-2 px-3 py-2 rounded-xl bg-[#061024]/80 border border-cyan-500/20 text-xs sm:text-sm text-slate-200"
                     >
                       <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                      <span>{concept}</span>
+                      <span className="min-w-0 flex-1">
+                        <MathRenderer content={concept} />
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -299,7 +301,7 @@ export const FormulaSheetModal: React.FC<FormulaSheetModalProps> = ({
                 >
                   <div className="px-4 sm:px-5 py-3.5 bg-gradient-to-r from-cyan-950/80 to-[#0a1835] border-b border-cyan-500/20">
                     <h4 className="text-base sm:text-lg font-extrabold text-cyan-300">
-                      {section.heading}
+                      <MathRenderer content={section.heading} />
                     </h4>
                     {section.summary && (
                       <div className="text-xs sm:text-sm text-slate-300 mt-1">
@@ -316,7 +318,9 @@ export const FormulaSheetModal: React.FC<FormulaSheetModalProps> = ({
                       >
                         <div className="flex items-center gap-2 text-amber-300 font-bold text-sm sm:text-base">
                           <BookmarkCheck className="w-4 h-4 text-amber-400 shrink-0" />
-                          <span>{box.title}</span>
+                          <span className="min-w-0">
+                            <MathRenderer content={box.title} />
+                          </span>
                         </div>
 
                         <div className="text-sm sm:text-base text-slate-100 leading-relaxed">

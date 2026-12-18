@@ -322,8 +322,8 @@ const Part4QuestionCard: React.FC<Part4QuestionCardProps> = React.memo(
                   <div className="flex-1 min-w-0 break-words py-0.5 space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       {cleanRoleDescription(step.roleDescription) && (
-                        <div className="text-xs font-bold text-cyan-300 uppercase tracking-wider">
-                          {cleanRoleDescription(step.roleDescription)}
+                        <div className="text-xs sm:text-sm font-bold text-cyan-300 tracking-wide [&_.katex]:text-cyan-200">
+                          <MathRenderer content={cleanRoleDescription(step.roleDescription)} />
                         </div>
                       )}
                       {isSelectedForSwap && (
@@ -440,7 +440,7 @@ const Part4QuestionCard: React.FC<Part4QuestionCardProps> = React.memo(
                         <div className="flex-1 [&_.katex]:text-emerald-200">
                           {cleanRoleDescription(step.roleDescription) && (
                             <span className="font-semibold text-emerald-300">
-                              [{cleanRoleDescription(step.roleDescription)}]:{' '}
+                              [<MathRenderer content={cleanRoleDescription(step.roleDescription)} />]:{' '}
                             </span>
                           )}
                           <MathRenderer content={step.content} />

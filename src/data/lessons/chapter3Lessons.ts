@@ -530,7 +530,7 @@ function buildBai10Exam(variant: 1 | 2): ExamSet {
         `Cả hai đều không có đơn vị`,
       ],
       'A',
-      `Phương sai có đơn vị là bình phương đơn vị của số liệu ($\text{cm}^2$), còn độ lệch chuẩn có cùng đơn vị với số liệu ($\text{cm}$).`,
+      `Phương sai có đơn vị là bình phương đơn vị của số liệu ($\\text{cm}^2$), còn độ lệch chuẩn có cùng đơn vị với số liệu ($\\text{cm}$).`,
       'Đó là lý do trong thực tế người ta thường dùng độ lệch chuẩn $s$ để diễn giải cùng đơn vị với số trung bình $\\bar{x}$.'
     ),
     makeMC(

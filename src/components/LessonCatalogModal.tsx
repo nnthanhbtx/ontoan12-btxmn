@@ -144,7 +144,9 @@ const TheoryCalloutCard: React.FC<{
     <div className={`rounded-2xl border p-4 sm:p-5 space-y-2.5 ${meta.container}`}>
       <div className={`flex items-center gap-2 font-extrabold text-sm sm:text-base ${meta.titleText}`}>
         <Icon className={`w-4 h-4 sm:w-5 sm:h-5 shrink-0 ${meta.iconColor}`} />
-        <span>{callout.title || meta.defaultTitle}</span>
+        <span className="min-w-0">
+          <MathRenderer content={callout.title || meta.defaultTitle} />
+        </span>
       </div>
       <ul className="space-y-2.5">
         {callout.items.map((item, idx) => (
@@ -187,7 +189,9 @@ const TheoryFigureCard: React.FC<{
         {imgError ? (
           <div className="py-12 px-6 text-center text-slate-500 flex flex-col items-center gap-2">
             <ImageIcon className="w-8 h-8 text-slate-400" />
-            <span className="text-sm font-medium">{figure.caption}</span>
+            <span className="text-sm font-medium">
+              <MathRenderer content={figure.caption} />
+            </span>
           </div>
         ) : (
           <button
@@ -198,7 +202,7 @@ const TheoryFigureCard: React.FC<{
           >
             <img
               src={figure.src}
-              alt={figure.caption}
+              alt={figure.caption.replace(/\$/g, '')}
               loading="lazy"
               referrerPolicy="no-referrer"
               onError={() => setImgError(true)}
@@ -218,7 +222,9 @@ const TheoryFigureCard: React.FC<{
         <div className="flex items-start gap-2 min-w-0">
           <ImageIcon className={`w-4 h-4 shrink-0 mt-1 ${isLight ? 'text-sky-600' : 'text-cyan-400'}`} />
           <span className={`${typo.caption} leading-snug`}>
-            <strong className={isLight ? 'text-slate-900' : 'text-white'}>{figure.caption}</strong>
+            <strong className={isLight ? 'text-slate-900 [&_.katex]:text-slate-950' : 'text-white [&_.katex]:text-cyan-100'}>
+              <MathRenderer content={figure.caption} />
+            </strong>
             {figure.source ? (
               <span className={isLight ? 'text-slate-500' : 'text-sky-400/90'}>
                 {' '}· {figure.source}
@@ -933,7 +939,7 @@ export const LessonCatalogModal: React.FC<LessonCatalogModalProps> = ({
                         isLight ? 'text-slate-950' : 'text-white'
                       }`}
                     >
-                      {activeTheory.title}
+                      <MathRenderer content={activeTheory.title} />
                     </h1>
 
                     {/* Direct Practice Exam Buttons right inside the Theory Reader */}
@@ -984,7 +990,7 @@ export const LessonCatalogModal: React.FC<LessonCatalogModalProps> = ({
                                   : 'bg-[#0b1739] hover:bg-sky-900/70 border-sky-800 hover:border-cyan-400/60 text-sky-200 hover:text-white'
                               }`}
                             >
-                              {sec.heading}
+                              <MathRenderer content={sec.heading} />
                             </button>
                           ))}
                         </div>
@@ -1051,10 +1057,10 @@ export const LessonCatalogModal: React.FC<LessonCatalogModalProps> = ({
                         <div className="space-y-2">
                           <h2
                             className={`${typo.heading} font-extrabold tracking-tight leading-snug ${
-                              isLight ? 'text-sky-900' : 'text-cyan-300'
+                              isLight ? 'text-sky-900 [&_.katex]:text-sky-950' : 'text-cyan-300 [&_.katex]:text-cyan-200'
                             }`}
                           >
-                            {section.heading}
+                            <MathRenderer content={section.heading} />
                           </h2>
                           {section.summary && (
                             <div
@@ -1529,10 +1535,10 @@ export const LessonCatalogModal: React.FC<LessonCatalogModalProps> = ({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-4 sm:px-5 py-3 bg-[#091530] border-b border-sky-900 flex items-center justify-between gap-3 flex-wrap">
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
                 <ImageIcon className="w-5 h-5 text-cyan-400 shrink-0" />
-                <span className="text-sm sm:text-base font-extrabold text-white truncate">
-                  {zoomedFigure.caption}
+                <span className="text-sm sm:text-base font-extrabold text-white leading-snug [&_.katex]:text-cyan-100">
+                  <MathRenderer content={zoomedFigure.caption} />
                 </span>
               </div>
 
@@ -1581,7 +1587,7 @@ export const LessonCatalogModal: React.FC<LessonCatalogModalProps> = ({
             <div className="bg-white p-4 sm:p-8 flex-1 overflow-auto flex items-center justify-center">
               <img
                 src={zoomedFigure.src}
-                alt={zoomedFigure.caption}
+                alt={zoomedFigure.caption.replace(/\$/g, '')}
                 referrerPolicy="no-referrer"
                 style={{ transform: `scale(${zoomScale})`, transformOrigin: 'center center' }}
                 className="max-h-[75dvh] w-auto object-contain transition-transform duration-150"

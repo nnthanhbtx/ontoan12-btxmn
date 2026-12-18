@@ -262,7 +262,7 @@ function buildBai1Exam(variant: 1 | 2): ExamSet {
           exp: `Nghiệm $x = ${variant === 1 ? 2 : 3}$ là nghiệm bội chẵn nên không phải điểm cực trị. Hàm số chỉ có $2$ điểm cực trị là $x = -${variant === 1 ? 2 : 4}$ và $x = 0$.`,
         },
         {
-          text: `Hàm số nghịch biến trên khoảng $(-\\${variant === 1 ? 2 : 4}; 0)$.`,
+          text: `Hàm số nghịch biến trên khoảng $(-${variant === 1 ? 2 : 4}; 0)$.`,
           isCorrect: true,
           exp: `Trên khoảng $(-${variant === 1 ? 2 : 4}; 0)$, ta có $x < 0$, $x + ${variant === 1 ? 2 : 4} > 0$ và $(x - ${variant === 1 ? 2 : 3})^2 > 0$ nên $f'(x) < 0$.`,
         },

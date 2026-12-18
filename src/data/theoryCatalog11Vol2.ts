@@ -457,7 +457,7 @@ export const THEORY_CATALOG_11_VOL2: ChapterTheoryGroup[] = [
                 title: 'Khung kiến thức: Công thức thể tích khối đa diện (SGK trang 61–63)',
                 kind: 'formula',
                 content: 'Tổng hợp các công thức tính thể tích khối đa diện:',
-                formula: '$$\\begin{aligned} &1)\\ \\textbf{Thể tích khối chóp:}\\quad V = \\frac{1}{3}S \\cdot h \\quad (S:\\text{ diện tích đáy},\\ h:\\text{ chiều cao}). \\\\ &2)\\ \\textbf{Thể tích khối chóp cụt đều:}\\quad V = \\frac{1}{3}h\\left(S + \\sqrt{S \\cdot S\'} + S\'\\right) \\quad (S, S\':\\text{ diện tích hai đáy},\\ h:\\text{ chiều cao}). \\\\ &3)\\ \\textbf{Thể tích khối lăng trụ:}\\quad V = S \\cdot h \\quad (S:\\text{ diện tích đáy},\\ h:\\text{ chiều cao}). \\\\ &4)\\ \\textbf{Thể tích khối hộp chữ nhật & khối lập phương:}\\quad V_{\\text{hộp CN}} = a \\cdot b \\cdot c; \\qquad V_{\\text{lập phương}} = a^3. \\end{aligned}$$'
+                formula: '$$\\begin{aligned} &1)\\ \\textbf{Thể tích khối chóp:}\\quad V = \\frac{1}{3}S \\cdot h \\quad (S:\\text{ diện tích đáy},\\ h:\\text{ chiều cao}). \\\\ &2)\\ \\textbf{Thể tích khối chóp cụt đều:}\\quad V = \\frac{1}{3}h\\left(S + \\sqrt{S \\cdot S\'} + S\'\\right) \\quad (S, S\':\\text{ diện tích hai đáy},\\ h:\\text{ chiều cao}). \\\\ &3)\\ \\textbf{Thể tích khối lăng trụ:}\\quad V = S \\cdot h \\quad (S:\\text{ diện tích đáy},\\ h:\\text{ chiều cao}). \\\\ &4)\\ \\textbf{Thể tích khối hộp chữ nhật và khối lập phương:}\\quad V_{\\text{hộp CN}} = a \\cdot b \\cdot c; \\qquad V_{\\text{lập phương}} = a^3. \\end{aligned}$$'
               }
             ]
           }

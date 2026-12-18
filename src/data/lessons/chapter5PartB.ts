@@ -1533,7 +1533,7 @@ const bai17De2 = makeLessonExam(
       'Mô hình hóa Trái Đất trong không gian $Oxyz$ là một hình cầu tâm $O(0; 0; 0)$ bán kính $R = 6400\\text{ km}$, trong đó tia $Oz$ đi qua cực Bắc, tia $Ox$ đi qua giao điểm của kinh tuyến gốc ($0^\\circ$) và xích đạo ($0^\\circ$), tia $Oy$ đi qua giao điểm của kinh tuyến $90^\\circ$ Đông và xích đạo. Biết một điểm $M$ trên mặt đất có vĩ độ $\\alpha^\\circ$ Bắc và kinh độ $\\beta^\\circ$ Đông có tọa độ $M(R\\cos\\alpha\\cos\\beta;\\ R\\cos\\alpha\\sin\\beta;\\ R\\sin\\alpha)$.',
       [
         {
-          text: 'Điểm $A$ nằm trên xích đạo ($\alpha = 0^\\circ$) và kinh tuyến gốc ($\beta = 0^\\circ$) có tọa độ là $A(6400; 0; 0)$.',
+          text: 'Điểm $A$ nằm trên xích đạo ($\\alpha = 0^\\circ$) và kinh tuyến gốc ($\\beta = 0^\\circ$) có tọa độ là $A(6400; 0; 0)$.',
           isCorrect: true,
           exp: 'Thay $\\alpha = 0^\\circ, \\beta = 0^\\circ$ vào công thức tọa độ: $A(6400; 0; 0)$.',
         },
