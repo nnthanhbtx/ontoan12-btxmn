@@ -992,7 +992,7 @@ export default function App() {
           <div className="max-w-7xl mx-auto px-2.5 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-4 flex-wrap">
           <div className="flex items-center gap-2 flex-wrap min-w-0">
             {/* Hiển thị nhanh thông tin Bài học: Mục Lý thuyết & 2 Đề ôn */}
-            {activeLesson && (
+            {activeLesson ? (
               <div className="flex items-center gap-1.5 flex-wrap">
                 <button
                   type="button"
@@ -1041,6 +1041,20 @@ export default function App() {
                   ))}
                 </div>
               </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setLessonCatalogGrade(currentExam.grade === 11 ? 11 : 12);
+                  setLessonCatalogTab('theory');
+                  setIsLessonCatalogOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 border border-cyan-400/50 transition-colors whitespace-nowrap"
+                title="Mở màn hình Lý thuyết SGK Toán 12 & Toán 11 to rõ"
+              >
+                <BookmarkCheck className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                <span>Lý thuyết SGK</span>
+              </button>
             )}
 
             {/* Chỉ hiển thị thông tin học sinh sau khi đã chọn Bắt đầu làm bài */}

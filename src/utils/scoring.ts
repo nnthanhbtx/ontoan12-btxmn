@@ -108,8 +108,13 @@ export function calculateScore(exam: ExamSet, answers: StudentAnswers): PartScor
   });
   part4Score = Math.round(part4Score * 100) / 100;
 
-  const totalScore = Math.round((part1Score + part2Score + part3Score + part4Score) * 100) / 100;
+  const rawTotal = part1Score + part2Score + part3Score + part4Score;
+  const rawMax = part1Max + part2Max + part3Max + part4Max;
   const totalMax = 10.0;
+  const totalScore =
+    rawMax > 0 && Math.abs(rawMax - totalMax) > 0.01
+      ? Math.min(totalMax, Math.round((rawTotal / rawMax) * totalMax * 100) / 100)
+      : Math.min(totalMax, Math.round(rawTotal * 100) / 100);
 
   // Xếp loại học lực
   let rank: 'Xuất sắc' | 'Giỏi' | 'Khá' | 'Trung bình' | 'Cần cố gắng' = 'Trung bình';

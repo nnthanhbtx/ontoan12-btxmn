@@ -799,7 +799,7 @@ export const StatisticsModal: React.FC<StatisticsModalProps> = ({
                                   ) : (
                                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold text-[11px]">
                                       <ShieldCheck className="w-3 h-3 text-emerald-400" />
-                                       nghiêm túc
+                                      Nghiêm túc
                                     </span>
                                   )}
                                 </td>
